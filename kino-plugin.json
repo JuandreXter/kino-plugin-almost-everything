@@ -1,0 +1,57 @@
+{
+  "id": "almost-everything",
+  "name": "Almost Everything",
+  "version": "0.1.0",
+  "apiVersion": 38,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "description": "Catálogo gigante de películas y series en español latino: estrenos, recientes, VIP y reproducción directa.",
+  "author": "JuandreXter",
+  "homepage": "https://github.com/JuandreXter/kino-plugin-almost-everything",
+  "hosts": [
+    "almost-everything.juandrexter.workers.dev"
+  ],
+  "fetchHosts": "any",
+  "streamHosts": "any",
+  "capabilities": [
+    "screen",
+    "home",
+    "search",
+    "browse",
+    "episodes",
+    "resolve",
+    "identity",
+    "tracking"
+  ],
+  "categories": [
+    "movies",
+    "series",
+    "anime"
+  ],
+  "color": "#910AFD",
+  "screen": {
+    "label": "Almost Everything",
+    "labelEn": "Almost Everything",
+    "iconFile": "img/logo-ae.png",
+    "menuOpens": "screen",
+    "opensFrom": ["menu", "settings"],
+    "settingsButton": {
+      "label": "Abrir Almost Everything",
+      "labelEn": "Open Almost Everything"
+    },
+    "settingsIn": "screen"
+  },
+  "section": {
+    "label": "Almost Everything"
+  },
+  "theme": {
+    "accent": "#910AFD",
+    "onAccent": "#FFFFFF",
+    "background": "#000000",
+    "surface": "#121218",
+    "highlight": "#F2F3FF"
+  },
+  "secrets": {
+    "proxyToken": "kino-sealed:v1:GzNnKC8ki5czCfh_dqV8rqDw4IsiJuxol6gdjI62x3XhkCtJ8LUgTKuwvYIDGTZWKpU8ghnDdw2IWAaveh-vdGTYwj0fgHGo_pDiBoX2lOUrj2QfwaO0747j6_3j1bQHtmHYaagx0ukhIfqo"
+  }
+}

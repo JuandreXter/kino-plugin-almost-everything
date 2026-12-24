@@ -825,7 +825,8 @@ async function resolveStream(ref) {
     throw kino.error("unavailable", "Sin conexión con el servidor. Inténtalo de nuevo.");
   }
 
-  if (typeof data.external === "string" && /^https:\/\//i.test(data.external)) {
+  if (typeof data.external === "string" &&
+      (/^https:\/\//i.test(data.external) || data.external.trim().charAt(0) === "{")) {
     return {
       external: {
         protocol: "juanresolve-local",

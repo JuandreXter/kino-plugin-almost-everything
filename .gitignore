@@ -6,3 +6,4 @@
 sdk/config.json
 *.pem
 .env
+.wrangler/

@@ -1,7 +1,7 @@
 {
   "id": "almost-everything",
   "name": "Almost Everything",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 38,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -21,8 +21,17 @@
     "episodes",
     "resolve",
     "identity",
-    "tracking"
+    "tracking",
+    "externalResolve"
   ],
+  "externalResolver": {
+    "package": "com.juanresolve.localengine",
+    "apk": {
+      "url": "https://github.com/JuandreXter/kino-plugin-lat-add/releases/download/engine-v1.0.12/JuanResolveLocalEngine.apk",
+      "sha256": "9d37f2c2bff95946120d07744c54e2a8df7555fcddae7edb4893f24dcac335df",
+      "label": "JuanResolve Local Engine"
+    }
+  },
   "categories": [
     "movies",
     "series",

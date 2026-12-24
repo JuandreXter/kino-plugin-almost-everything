@@ -825,6 +825,16 @@ async function resolveStream(ref) {
     throw kino.error("unavailable", "Sin conexión con el servidor. Inténtalo de nuevo.");
   }
 
+  if (typeof data.external === "string" && /^https:\/\//i.test(data.external)) {
+    return {
+      external: {
+        protocol: "juanresolve-local",
+        ref: data.external.slice(0, 2048),
+        resolver: "com.juanresolve.localengine",
+      },
+    };
+  }
+
   const crudos = Array.isArray(data.urls) ? data.urls : [];
   const out = [];
   for (const u of crudos) {

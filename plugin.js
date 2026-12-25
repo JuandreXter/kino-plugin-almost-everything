@@ -15,13 +15,23 @@ const CATALOGS = [
   { key: "series", type: "series", id: "series", title: "Series", genre: "series", search: true },
   { key: "verenlatino_vip", type: "movie", id: "verenlatino_vip", title: "Verenlatino VIP", genre: "peliculas" },
   { key: "top10", type: "movie", id: "top10", title: "Top 10", genre: "peliculas" },
+  // Filas de la portada de verenlatino.online, en el mismo orden que el sitio. La
+  // reproducción de estas refs la abre JuanResolve (ver resolveStream).
+  { key: "vl_estrenos", type: "movie", id: "vl_estrenos", title: "Últimos estrenos 2026", genre: "peliculas", source: "vl" },
+  { key: "vl_episodios", type: "series", id: "vl_episodios", title: "Últimos episodios estrenados 2026", genre: "series", source: "vl" },
+  { key: "vl_top_peliculas", type: "movie", id: "vl_top_peliculas", title: "Top 10 de películas", genre: "peliculas", source: "vl" },
+  { key: "vl_top_series", type: "series", id: "vl_top_series", title: "Top 10 de series", genre: "series", source: "vl" },
+  { key: "vl_series", type: "series", id: "vl_series", title: "Series recientes", genre: "series", source: "vl" },
+  // BettixPlay no entra como fila: su catálogo (títulos, carátulas) vive detrás de una
+  // sesión y sus endpoints abiertos solo dan extras por tmdbId. Bettix queda como
+  // resolución (refs `btx.*`), no como catálogo.
 ];
 
 const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.1.0";
+const VERSION = "0.4.0";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -45,9 +55,9 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4
 const SCRIM = "data:image/png;base64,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";
 
 const TABS = [
-  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["recent_movies", "movies", "recent_series", "series", "verenlatino_vip", "top10"] },
-  { value: "peliculas", label: "Películas", labelEn: "Movies", rows: ["recent_movies", "movies", "top10"] },
-  { value: "series", label: "Series", labelEn: "Series", rows: ["recent_series", "series"] },
+  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["vl_estrenos", "vl_episodios", "vl_top_peliculas", "vl_top_series", "vl_series", "recent_movies", "recent_series", "verenlatino_vip", "top10"] },
+  { value: "peliculas", label: "Películas", labelEn: "Movies", rows: ["vl_estrenos", "vl_top_peliculas", "recent_movies", "movies", "top10"] },
+  { value: "series", label: "Series", labelEn: "Series", rows: ["vl_episodios", "vl_top_series", "vl_series", "recent_series", "series"] },
   { value: "vip", label: "VIP", labelEn: "VIP", rows: ["verenlatino_vip"] },
 ];
 
@@ -94,19 +104,30 @@ function slideItem(item) {
 const RANK_WIDTH = [69, 112, 110, 132, 117, 115, 109, 117, 114, 201];
 
 async function loadTab(value) {
-  const rows = await rowsFor(tabDef(value).rows);
+  // El hero de Inicio es el de la portada de verenlatino.online; se pide a la par que las
+  // filas para no sumar una espera más a la primera pintura.
+  const [rows, siteHero] = await Promise.all([
+    rowsFor(tabDef(value).rows),
+    value === "inicio" ? vlHero() : Promise.resolve([]),
+  ]);
   const byKey = new Map(rows.map((r) => [r.id, r.items || []]));
   let heroPool = [];
   if (value === "inicio") {
-    const recentM = (byKey.get("recent_movies") || []).filter((i) => i.backdrop);
-    const recentS = (byKey.get("recent_series") || []).filter((i) => i.backdrop);
-    const movies = (byKey.get("movies") || []).filter((i) => i.backdrop);
-    const series = (byKey.get("series") || []).filter((i) => i.backdrop);
-    for (let i = 0; i < 5; i++) {
-      if (recentM[i]) heroPool.push(recentM[i]);
-      if (recentS[i]) heroPool.push(recentS[i]);
+    if (siteHero.length) heroPool = siteHero.slice(0, 5);
+  }
+  if (value === "inicio") {
+    if (!heroPool.length) {
+      const estrenos = (byKey.get("vl_estrenos") || []).filter((i) => i.backdrop);
+      const seriesVl = (byKey.get("vl_series") || []).filter((i) => i.backdrop);
+      const recentM = (byKey.get("recent_movies") || []).filter((i) => i.backdrop);
+      const recentS = (byKey.get("recent_series") || []).filter((i) => i.backdrop);
+      for (const pool of [estrenos, seriesVl, recentM, recentS]) {
+        for (const it of pool) {
+          if (heroPool.length >= 5) break;
+          heroPool.push(it);
+        }
+      }
     }
-    if (heroPool.length < 5) heroPool = heroPool.concat(movies, series);
   } else {
     for (const r of rows) {
       for (const it of (r.items || [])) {
@@ -129,7 +150,10 @@ async function loadTab(value) {
     hero.push(slideItem(it));
     if (hero.length >= 5) break;
   }
-  const topSource = (byKey.get("recent_movies") || []).length ? byKey.get("recent_movies") : (byKey.get("movies") || []);
+  const topSource =
+    (byKey.get("vl_estrenos") || []).length ? byKey.get("vl_estrenos")
+      : (byKey.get("recent_movies") || []).length ? byKey.get("recent_movies")
+      : (byKey.get("movies") || []);
   const topMovies = topSource.slice(0, 10).map(screenItem);
   let outRows = rows.map(screenRow);
   const top10 = value === "inicio" ? topMovies : [];
@@ -572,6 +596,616 @@ const PUERTA = "https://almost-everything.juandrexter.workers.dev";
 // plugin sends none).
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+// --- Verenlatino ------------------------------------------------------------
+// El catálogo del sitio se lee de su REST pública (wp-json): abierta, sin sesión, sin
+// Cloudflare de por medio. La reproducción es otra historia: el sitio entrega el canal
+// cifrado detrás de Turnstile y de una prueba de humanidad, y esa puerta la abre
+// JuanResolve (una app que corre un webview de verdad). Aquí solo se le pasa la receta.
+
+const VL = {
+  root: "https://verenlatino.online",
+  catalog: "/wp-json/verenlatino/v1/catalog",
+  search: "/wp-json/wp/v2/search",
+  serie: "/wp-json/wp/v2/serie/",
+  pageSize: 24,
+};
+
+const VL_UA =
+  "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) " +
+  "Chrome/131.0.0.0 Mobile Safari/537.36";
+
+// Un id de Verenlatino lleva la forma `vl.<kind>.<postId>[.<temporada>.<episodio>]`, sin
+// dos puntos, porque ITEM_ID es el que manda en `id`. El `ref` usa lo mismo y lo lee
+// `vlParse`.
+function vlId(kind, postId, season, episode) {
+  let out = "vl." + kind + "." + postId;
+  if (Number.isInteger(season) && Number.isInteger(episode)) out += "." + season + "." + episode;
+  return out;
+}
+
+function vlParse(ref) {
+  const parts = String(ref || "").split(".");
+  if (parts.length < 3 || parts[0] !== "vl") return null;
+  const kind = parts[1] === "series" ? "series" : parts[1] === "movie" ? "movie" : null;
+  const postId = Number(parts[2]);
+  if (!kind || !Number.isInteger(postId) || postId <= 0) return null;
+  const out = { kind, postId };
+  if (parts.length === 5) {
+    const season = Number(parts[3]);
+    const episode = Number(parts[4]);
+    if (!Number.isInteger(season) || !Number.isInteger(episode)) return null;
+    if (season < 1 || season > 999 || episode < 1 || episode > 9999) return null;
+    out.season = season;
+    out.episode = episode;
+  }
+  return out;
+}
+
+async function vlGet(path, timeoutMs) {
+  const r = await kino.fetch(VL.root + path, {
+    method: "GET",
+    headers: { Accept: "application/json", "User-Agent": VL_UA },
+    timeoutMs: timeoutMs || 15000,
+  });
+  if (r.status === 404) throw kino.error("not_found", "verenlatino 404: " + path);
+  if (!r.ok) throw kino.error("unavailable", "verenlatino " + r.status + ": " + path);
+  return r.json();
+}
+
+// El sitio cachea sus carátulas en su propio dominio (`tmdb-cache/w500/...`). Llegan
+// absolutas y se quedan como llegan: reescribirlas a image.tmdb.org sería un pedido a
+// un host que el manifiesto no declara.
+function vlUrl(value) {
+  if (typeof value !== "string") return undefined;
+  const url = value.trim().replace(/&amp;/g, "&");
+  // (las entidades de texto no aplican a URLs: se dejan tal cual)
+  if (!/^https:\/\/verenlatino\.online\//i.test(url) || url.length > 2048) return undefined;
+  return url;
+}
+
+// Los titulos del sitio llegan con entidades HTML (`&#8211;`, `&amp;`, `&#039;`). Se decodifican
+// una vez, aqui, para que ningun rail dibuje `&#8211;` en vez de una raya.
+function vlDecode(value) {
+  const s = String(value == null ? "" : value);
+  return s
+    .replace(/&#0?39;|&#8217;|&rsquo;/g, "'")
+    .replace(/&#8211;|&ndash;/g, "\u2013")
+    .replace(/&#8212;|&mdash;/g, "\u2014")
+    .replace(/&#8230;|&hellip;/g, "\u2026")
+    .replace(/&quot;|&#34;/g, '"')
+    .replace(/&#(\d{1,5});/g, (m, n) => {
+      const code = Number(n);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    })
+    .replace(/&amp;/g, "&")
+    .trim();
+}
+
+function vlItem(raw, fallbackKind) {
+  if (!raw || typeof raw !== "object") return null;
+  const postId = Number(raw.id);
+  if (!Number.isInteger(postId) || postId <= 0) return null;
+  const kind = raw.type === "series" ? "series" : raw.type === "movie" ? "movie" : fallbackKind || "movie";
+  const title = vlDecode(raw.title);
+  if (!title) return null;
+  const id = vlId(kind, postId);
+  const item = { id, ref: id, title: title.slice(0, 200), kind };
+  const poster = vlUrl(raw.poster);
+  if (poster) item.poster = poster;
+  const backdrop = vlUrl(raw.backdrop);
+  if (backdrop) item.backdrop = backdrop;
+  const year = /(\d{4})\s*\)\s*$/.exec(title);
+  if (year) item.year = year[1];
+  return item;
+}
+
+async function vlCatalogPage(type, page, perPage) {
+  const q =
+    VL.catalog +
+    "?type=" + (type === "series" ? "series" : "movie") +
+    "&page=" + Math.max(1, Number(page) || 1) +
+    "&per_page=" + Math.max(1, Math.min(40, Number(perPage) || VL.pageSize));
+  const data = await vlGet(q);
+  const items = Array.isArray(data && data.items) ? data.items : [];
+  return {
+    items: items.map((raw) => vlItem(raw, type)).filter(Boolean),
+    totalPages: Number(data && data.total_pages) || 1,
+  };
+}
+
+function vlCatalog(type, page) {
+  return vlCatalogPage(type, page, VL.pageSize);
+}
+
+// Fila "últimos episodios estrenados": el orden es el de wp/v2/serie por última modificación
+// (el sitio toca la serie cuando sube episodio), y la carátula se cruza con el catálogo del
+// sitio por id. `skip` es el cursor de Kino; ambas APIs hablan el mismo offset.
+// La portada del sitio se pide una vez por ejecución y se reusa: el hero y la fila de
+// episodios la leen en la misma pintura, y no tiene sentido bajarla dos veces.
+let vlHomeCache = { at: 0, text: "" };
+
+async function vlHomeHtml() {
+  if (vlHomeCache.text && Date.now() - vlHomeCache.at < 45000) return vlHomeCache.text;
+  const r = await kino.fetch(VL.root + "/", {
+    method: "GET",
+    headers: { Accept: "text/html", "User-Agent": VL_UA },
+    timeoutMs: 15000,
+  });
+  if (!r.ok) throw kino.error("unavailable", "verenlatino " + r.status + ": portada");
+  const text = r.text();
+  vlHomeCache = { at: Date.now(), text };
+  return text;
+}
+
+// La portada trae la fila "últimos episodios" ya renderizada: carátula, temporada, episodio y
+// día de estreno por serie. Se indexa por slug porque es lo único que comparte con wp/v2/serie
+// (el REST no expone carátula ni el episodio que el sitio acaba de subir).
+async function vlUltimosEpisodios() {
+  const out = new Map();
+  try {
+    const html = await vlHomeHtml();
+    const start = html.indexOf('id="row-recent-episodes"');
+    if (start < 0) return out;
+    const rest = html.slice(start + 1);
+    const end = rest.indexOf('id="row-');
+    const row = end > 0 ? rest.slice(0, end) : rest.slice(0, 120000);
+    for (const block of row.split('class="pm-popular-item"').slice(1)) {
+      const link = /\/serie\/([^\/"'?]+)\/temporada-(\d{1,3})\/episodio-(\d{1,4})\//.exec(block);
+      if (!link) continue;
+      const slug = link[1].toLowerCase();
+      if (out.has(slug)) continue;
+      const img = /<img[^>]*\bsrc="([^"]+)"/.exec(block);
+      const day = /class="vl-ep-sub-name">(\d{4}-\d{2}-\d{2})</.exec(block);
+      out.set(slug, {
+        poster: img ? vlUrl(img[1]) : undefined,
+        season: Number(link[2]),
+        episode: Number(link[3]),
+        airDate: day ? day[1] : undefined,
+      });
+    }
+  } catch (e) {
+    traza("AE veren recent episodes failed", e.message);
+  }
+  return out;
+}
+
+function vlSlugOf(link) {
+  const m = /\/serie\/([^\/"'?]+)\//.exec(String(link || ""));
+  return m ? m[1].toLowerCase() : null;
+}
+
+// El catálogo de series cabe entero en tres pedidos (40 por página): se lee una vez y se indexa
+// por id, así la fila de episodios saca carátula y fondo aunque el REST de la serie no los dé.
+let vlSerieArteCache = { at: 0, map: null };
+
+async function vlSerieArte() {
+  if (vlSerieArteCache.map && Date.now() - vlSerieArteCache.at < 60000) return vlSerieArteCache.map;
+  const map = new Map();
+  const add = (items) => {
+    for (const it of items || []) {
+      const parsed = vlParse(it.id);
+      if (parsed) map.set(parsed.postId, it);
+    }
+  };
+  try {
+    const first = await vlCatalogPage("series", 1, 40);
+    add(first.items);
+    const pages = [];
+    for (let p = 2; p <= Math.min(6, first.totalPages); p += 1) {
+      pages.push(vlCatalogPage("series", p, 40).catch(() => ({ items: [] })));
+    }
+    for (const res of await Promise.all(pages)) add(res.items);
+    vlSerieArteCache = { at: Date.now(), map };
+  } catch (e) {
+    traza("AE veren serie art failed", e.message);
+  }
+  return map;
+}
+
+async function vlUltimasSeries(skip) {
+  const off = Math.max(0, Number(skip) || 0);
+  const [data, arte, recientes] = await Promise.all([
+    vlGet(VL.serie + "?per_page=" + VL.pageSize + "&offset=" + off + "&orderby=modified&order=desc"),
+    vlSerieArte(),
+    vlUltimosEpisodios(),
+  ]);
+  return (Array.isArray(data) ? data : []).map((s) => {
+    const raw = vlItem({ id: s.id, type: "series", title: (s.title && s.title.rendered) || "" }, "series");
+    if (!raw) return null;
+    const extra = arte.get(Number(s.id));
+    if (extra) {
+      if (extra.poster) raw.poster = extra.poster;
+      if (extra.backdrop) raw.backdrop = extra.backdrop;
+      if (extra.year) raw.year = extra.year;
+    }
+    const fecha = recientes.get(vlSlugOf(s.link)) || null;
+    if (fecha) {
+      // La portada del sitio manda el episodio que acaba de subir: es mejor carátula que la
+      // genérica del catálogo y el año de estreno es el real.
+      if (fecha.poster) raw.poster = fecha.poster;
+      if (!raw.year && fecha.airDate) raw.year = fecha.airDate.slice(0, 4);
+    }
+    return raw;
+  }).filter(Boolean);
+}
+
+// El buscador en vivo del sitio (admin-ajax, acción `loopflix_live_search`) es el mismo que
+// dibuja la cuadrícula de la web: devuelve id, título, enlace, carátula, año, nota y tipo de
+// cada ficha. El índice de wp/v2/search solo trae id y título, así que con arte se llena desde
+// aquí y el índice queda de reserva. Contesta JSON y acepta el formulario sin nonce.
+async function vlLiveSearch(text) {
+  const q = String(text || "").trim().slice(0, 80);
+  if (!q) return [];
+  const r = await kino.fetch(VL.root + "/wp-admin/admin-ajax.php", {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/javascript, */*; q=0.01",
+      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      "X-Requested-With": "XMLHttpRequest",
+      Origin: VL.root,
+      Referer: VL.root + "/",
+      "User-Agent": VL_UA,
+    },
+    body: new URLSearchParams({ action: "loopflix_live_search", q }).toString(),
+    timeoutMs: 15000,
+  });
+  if (!r.ok) throw kino.error("unavailable", "verenlatino live search " + r.status);
+  const data = r.json();
+  const hits = Array.isArray(data && data.data) ? data.data : [];
+  const out = [];
+  const seen = new Set();
+  for (const hit of hits) {
+    const tipo = String((hit && hit.type) || "").toLowerCase();
+    // El reparto también se busca (`?vl_person=`), pero no es una ficha reproducible.
+    if (!hit || !hit.id || tipo === "person" || tipo === "persona") continue;
+    const item = vlItem(
+      { id: hit.id, type: tipo === "serie" ? "series" : "movie", title: hit.title, poster: hit.poster },
+      tipo === "serie" ? "series" : "movie"
+    );
+    if (!item || seen.has(item.id)) continue;
+    const year = String(hit.year || "").slice(0, 4);
+    if (/^\d{4}$/.test(year)) item.year = year;
+    const rating = Number(hit.rating);
+    if (Number.isFinite(rating) && rating > 0 && rating <= 10) item.rating = Math.round(rating * 10) / 10;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+async function vlRow(cat) {
+  try {
+    if (cat.id === "vl_episodios") {
+      const items = await vlUltimasSeries(0);
+      if (!items.length) return null;
+      return { id: cat.key, title: cat.title, genre: cat.genre, ref: cat.key, items: items.slice(0, ROW_SIZE) };
+    }
+    const found = await vlCatalog(cat.type, 1);
+    let items = found.items;
+    if (cat.id === "vl_top_peliculas" || cat.id === "vl_top_series") items = items.slice(0, 10);
+    if (!items.length) return null;
+    return { id: cat.key, title: cat.title, genre: cat.genre, ref: cat.key, items: items.slice(0, ROW_SIZE) };
+  } catch (e) {
+    traza("Almost Everything veren row failed", cat.key, e.message);
+    return null;
+  }
+}
+
+// El hero de Inicio es el que gira en la portada del sitio: se leen los slides del HTML y
+// cada uno se convierte a un ref `vl.<kind>.<postId>` igual que el resto del catálogo, para
+// que el engine JRLE reciba siempre `post_id` y la dirección de la ficha por separado.
+async function vlPostBySearch(title) {
+  const raw = await vlGet(
+    VL.search + "?search=" + encodeURIComponent(String(title).slice(0, 80)) +
+      "&per_page=5&subtype[]=post&subtype[]=serie"
+  );
+  if (!Array.isArray(raw) || !raw.length) return null;
+  const clean = (s) => vlDecode(s).toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9áéíóúñ]+/g, " ").trim();
+  const want = clean(title);
+  for (const hit of raw) {
+    if (!hit || !hit.id) continue;
+    if (clean(hit.title) === want) {
+      return {
+        id: Number(hit.id),
+        kind: (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie",
+        page: hit.url ? String(hit.url) : "",
+      };
+    }
+  }
+  const hit = raw.find((x) => x && x.id);
+  if (!hit) return null;
+  return {
+    id: Number(hit.id),
+    kind: (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie",
+    page: hit.url ? String(hit.url) : "",
+  };
+}
+
+async function vlHero() {
+  try {
+    const html = await vlHomeHtml();
+    const out = [];
+    const seen = new Set();
+    const slides = html.match(/<article[^>]*class="hero-slide[^"]*"[\s\S]{0,4500}?<\/article>/g) || [];
+    for (const block of slides) {
+      const link = /href="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+      const bg = /data-bg="([^"]+)"/.exec(block);
+      const title = /<img[^>]*class="hero-movie-logo"[^>]*alt="([^"]*)"/.exec(block) ||
+        /<h2[^>]*>([^<]+)<\/h2>/.exec(block) ||
+        /<img[^>]*alt="([^"]+)"/.exec(block);
+      if (!link || !bg) continue;
+      const name = title ? vlDecode(title[1]) : "";
+      if (!name || seen.has(link[1])) continue;
+      seen.add(link[1]);
+      let post = null;
+      try { post = await vlPostBySearch(name); } catch (e) { traza("AE hero post lookup failed", name); }
+      const id = post && post.id > 0 ? vlId(post.kind, post.id) : null;
+      if (!id) continue;
+      const kind = post ? post.kind : (/\/serie\//.test(link[1]) ? "series" : "movie");
+      const image = vlUrl(bg[1]);
+      if (!image) continue;
+      out.push({
+        ref: id,
+        id,
+        kind,
+        title: name.slice(0, 200),
+        image,
+        poster: image,
+        backdrop: image,
+        vlPage: (post && post.page) || link[1].split("?")[0],
+      });
+      if (out.length >= 5) break;
+    }
+    return out;
+  } catch (e) {
+    traza("Almost Everything veren hero failed", e.message);
+    return [];
+  }
+}
+
+// Un id de serie abre su página y de ahí se leen los enlaces de episodio que el sitio ya
+// sirve renderizados: `/serie/<slug>/temporada-N/episodio-M/`.
+async function vlEpisodes(postId) {
+  const raw = await vlGet(VL.serie + postId);
+  const link = raw && raw.link ? String(raw.link) : null;
+  if (!link) throw kino.error("not_found", "esa serie no está");
+  const r = await kino.fetch(link, {
+    method: "GET",
+    headers: { Accept: "text/html", "User-Agent": VL_UA },
+    timeoutMs: 15000,
+  });
+  if (!r.ok) throw kino.error("unavailable", "verenlatino " + r.status + ": serie");
+  const html = r.text();
+  const pattern = /temporada-(\d{1,3})\/episodio-(\d{1,4})\//g;
+  const out = [];
+  const seen = new Set();
+  let m;
+  while ((m = pattern.exec(html))) {
+    const season = Number(m[1]);
+    const number = Number(m[2]);
+    if (!season || !number) continue;
+    const key = season + ":" + number;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ season, number, ref: vlId("series", postId, season, number) });
+  }
+  out.sort((a, b) => a.season - b.season || a.number - b.number);
+  const series = {
+    title: vlDecode((raw.title && raw.title.rendered) || "").slice(0, 200),
+  };
+  if (!series.title) delete series.title;
+  return { series, episodes: out };
+}
+
+// --- BettixPlay / Cinebetix (sin JRLE) ---------------------------------------
+// Todo lo de aquí se resuelve dentro del plugin con kino.fetch. La app usa el par
+// X-Bettix-Key + X-Bettix-App y el código de portal; los endpoints abiertos
+// (config, category-layout, details-extra, direct/check, música, deportes) responden
+// sin sesión. Los que piden pase humano (bfhd/list, catalog) degradan limpiamente.
+
+const BTX = {
+  hosts: [
+    "https://api-play.cinebetix.com",
+    "https://api-tv.cinebetix.com",
+    "https://www.cinebetix.com",
+    "https://cinebetix.com",
+  ],
+  key: "btx_sec_7a81c4e92d05f3b148c2e680dae4b219",
+  app: "play/31",
+  portal: "portal100081",
+  ua: "BettixTV/1.0 (Android; ExoPlayer)",
+  browserUa: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+};
+
+function btxRef(kind, tid, season, episode) {
+  let out = "btx." + kind + "." + String(tid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
+  if (Number.isInteger(season) && Number.isInteger(episode)) out += "." + season + "." + episode;
+  return out;
+}
+
+function btxParse(ref) {
+  const parts = String(ref || "").split(".");
+  if (parts.length < 3 || parts[0] !== "btx") return null;
+  const kind = parts[1] === "series" || parts[1] === "anime" ? parts[1] : parts[1] === "movie" ? "movie" : null;
+  const tid = parts[2];
+  if (!kind || !/^[A-Za-z0-9_-]{1,48}$/.test(tid)) return null;
+  const out = { kind, tid };
+  if (parts.length === 5) {
+    const season = Number(parts[3]);
+    const episode = Number(parts[4]);
+    if (Number.isInteger(season) && Number.isInteger(episode) && season > 0 && episode > 0) {
+      out.season = season;
+      out.episode = episode;
+    }
+  }
+  return out;
+}
+
+async function btxFetch(path, opts = {}) {
+  const headers = {
+    Accept: "application/json",
+    "User-Agent": opts.browser ? BTX.browserUa : BTX.ua,
+    "X-Bettix-Key": BTX.key,
+    "X-Bettix-App": BTX.app,
+    "X-Portal-Code": BTX.portal,
+  };
+  if (opts.headers) Object.assign(headers, opts.headers);
+  const body = opts.body;
+  if (body !== undefined && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+  let last = null;
+  for (const host of BTX.hosts) {
+    try {
+      const r = await kino.fetch(host + path, {
+        method: opts.method || "GET",
+        headers,
+        body,
+        timeoutMs: opts.timeoutMs || 12000,
+      });
+      if (r.status === 404) throw kino.error("not_found", "Bettix 404: " + path);
+      if (!r.ok) {
+        // 401/403 sin sesión y 400 por parámetro ausente: el siguiente host no lo va a
+        // arreglar mejor que este, pero se prueban todos y el último estado es el que se
+        // informa. Antes un !ok dejaba `last` en null y el error mentía.
+        last = r.status;
+        continue;
+      }
+      return r.json();
+    } catch (e) {
+      if (e && e.code === "not_found") throw e;
+      last = (e && e.code) || "err";
+      traza("AE btx host failed", host, String((e && e.message) || e));
+    }
+  }
+  throw kino.error("unavailable", "Bettix no respondió (" + String(last) + ")");
+}
+
+function btxUrl(value) {
+  if (typeof value !== "string") return undefined;
+  const s = value.trim();
+  return /^https?:\/\//i.test(s) && s.length <= 2048 ? s : undefined;
+}
+
+// --- Resolución directa Bettix (nunca usa external) ---------------------------
+async function btxVipResolve(parsed, title) {
+  const qs = new URLSearchParams();
+  if (/^\d+$/.test(parsed.tid)) qs.set("tmdbId", parsed.tid);
+  qs.set("title", String(title || "").slice(0, 120));
+  qs.set("isSeries", parsed.kind === "series" ? "true" : "false");
+  qs.set("quality", "4K");
+  qs.set("forceMax4k", "true");
+  if (parsed.season) qs.set("season", String(parsed.season));
+  if (parsed.episode) qs.set("episode", String(parsed.episode));
+  const d = await btxFetch("/api/vip/resolve?" + qs, { timeoutMs: 14000 });
+  const list = Array.isArray(d) ? d : (Array.isArray(d && d.urls) ? d.urls : (Array.isArray(d && d.streams) ? d.streams : []));
+  const score = (v) => {
+    const s = JSON.stringify(v || "").toLowerCase();
+    if (/4k|2160|bettix_vip_4k/.test(s)) return 4;
+    if (/1080|fhd|bettix_vip_1080p|bettix_fullhd/.test(s)) return 3;
+    if (/720|hd/.test(s)) return 2;
+    return 1;
+  };
+  const bad = (v) => /\bcam\b|\bts\b|sample|trailer|preview/i.test(JSON.stringify(v || ""));
+  return list.filter((v) => v && !bad(v)).sort((a, b) => score(b) - score(a)).map((v) => {
+    const url = btxUrl(typeof v === "string" ? v : (v.url || v.stream || v.link));
+    if (!url) return null;
+    return {
+      url,
+      label: String((v && (v.label || v.quality || v.variant)) || "Bettix VIP").slice(0, 48),
+      mime: /\.m3u8(\?|$)/i.test(url) || /hls/i.test(JSON.stringify(v)) ? "application/x-mpegURL" : "video/mp4",
+    };
+  }).filter(Boolean);
+}
+
+async function btxBfhdResolve(parsed, title) {
+  const qs = new URLSearchParams();
+  if (/^\d+$/.test(parsed.tid)) qs.set("tmdbId", parsed.tid);
+  qs.set("tipo", parsed.kind === "series" ? "tv" : "movie");
+  if (title) qs.set("title", String(title).slice(0, 120));
+  const hit = await btxFetch("/api/bfhd/by-tmdb?" + qs, { timeoutMs: 10000 });
+  const id = hit && (hit.id || hit.bfhdId);
+  if (!id) return [];
+  const p = new URLSearchParams({ id: String(id) });
+  if (parsed.season) p.set("episode", String(parsed.episode || 1));
+  const play = await btxFetch("/api/bfhd/play?" + p, { timeoutMs: 12000 });
+  const list = Array.isArray(play && play.qualities) ? play.qualities : [];
+  const out = [];
+  for (const q of list) {
+    const url = btxUrl(q.url || q.urlVps);
+    if (!url) continue;
+    const subs = Array.isArray(play.subtitles) ? play.subtitles.map((s) => ({
+      url: BTX.hosts[0] + "/api/bfhd/sub?id=" + encodeURIComponent(String(play.id || id)) +
+        "&episode=" + encodeURIComponent(String(s.ep ?? parsed.episode ?? 0)) +
+        "&i=" + encodeURIComponent(String(s.i)),
+      label: String(s.name || s.lang || "Subtítulos").slice(0, 48),
+      language: String(s.lang || "es").slice(0, 12),
+      kind: "subtitles",
+    })).slice(0, 6) : undefined;
+    out.push({
+      url,
+      label: String(q.label || (q.height ? q.height + "p" : "Bettix Full FHD")).slice(0, 48),
+      mime: "video/mp4",
+      subtitles: subs,
+    });
+  }
+  return out;
+}
+
+async function btxDirectResolve(parsed, title) {
+  const id = encodeURIComponent(parsed.tid);
+  const t = encodeURIComponent(String(title || "").slice(0, 120));
+  const path = parsed.kind === "series"
+    ? "/api/vod/direct/check/tv/" + id + "/" + (parsed.season || 1) + "/" + (parsed.episode || 1) + "?title=" + t
+    : "/api/vod/direct/check/movie/" + id + "?title=" + t;
+  const d = await btxFetch(path, { timeoutMs: 10000 });
+  const url = btxUrl(d && d.streamUrl);
+  if (!url) return [];
+  // El token firmado lleva su propio `exp` (segundos Unix): Kino lo usa para saber cuándo
+  // volver a pedir la dirección en vez de reproducir una que ya venció.
+  const out = { url, label: "Reproducción directa", mime: /\.m3u8(\?|$)/i.test(url) ? "application/x-mpegURL" : "video/mp4" };
+  const exp = /[?&]exp=(\d{9,12})/.exec(url);
+  if (exp) {
+    const left = Number(exp[1]) * 1000 - Date.now();
+    if (Number.isFinite(left) && left > 0) out.expiresInSeconds = Math.max(60, Math.min(86400, Math.round(left / 1000)));
+  }
+  if (!out.expiresInSeconds) out.expiresInSeconds = DEFAULT_EXPIRY_S;
+  return [out];
+}
+
+// Stages, in the order that was measured against the live API on 2026-12-24:
+//   direct/check   open with only the app headers, returns a signed eu.cinebetix.com URL
+//   VIP 4K         needs the app's own API key (401 with ours, kept for when it is set)
+//   Full FHD       needs a Bettix session (AUTH_REQUIRED)
+//   Yandex Rescuer retired by the worker itself (410 legacy_client_access_retired)
+//   Portal Magis   dropped: it answered a made-up URL for any id, which is not a source
+async function btxResolve(parsed, title) {
+  const stages = [
+    ["Reproducción directa", () => btxDirectResolve(parsed, title)],
+    ["VIP 4K", () => btxVipResolve(parsed, title)],
+    ["Bettix Full FHD", () => btxBfhdResolve(parsed, title)],
+  ];
+  const all = [];
+  for (const [label, fn] of stages) {
+    try {
+      const got = await fn();
+      for (const s of got) {
+        if (s && s.url && !all.some((x) => x.url === s.url)) {
+          all.push({ ...s, label: s.label || label });
+        }
+      }
+    } catch (e) {
+      // 401/403 son lo esperado sin sesión Bettix: se anota solo lo que no sea eso.
+      if (!/\((401|403)\)/.test(String((e && e.message) || ""))) {
+        traza("AE btx stage failed", label, String((e && e.message) || e));
+      }
+    }
+  }
+  if (!all.length) throw kino.error("not_found", "Bettix no tiene este título disponible.");
+  const stream = { ...all[0] };
+  if (all.length > 1) stream.alternatives = all.slice(1, 9);
+  return stream;
+}
+
+
 /**
  * One call to the door. `timeoutMs` is always set, because Kino's own default would let a dead
  * server hold a resolve for as long as it likes.
@@ -649,12 +1283,13 @@ async function paginaDe(cat, skip) {
 
 export async function home() {
   await null;
-  return rowsFor(CATALOGS.map((c) => c.key));
+  return rowsFor(tabDef("inicio").rows);
 }
 
 // One Home row. Extracted so `home` and `section` read from the same place: a row that renders
 // differently between the two is a bug nobody sees until someone compares them.
 async function rowFor(cat) {
+  if (cat.source === "vl") return vlRow(cat);
   try {
     const items = (await paginaDe(cat, 0)).slice(0, ROW_SIZE);
     if (!items.length) return null;
@@ -687,8 +1322,7 @@ const HERO_TEXT =
 async function heroBanner() {
   const blank = { title: "Almost Everything", text: HERO_TEXT };
   try {
-    const estreno = CATALOGS.find((c) => c.id === "lat-add_recent_movies") || CATALOGS[0];
-    const items = await paginaDe(estreno, 0);
+    const items = (await vlHero()).concat(await paginaDe(CATALOGS[0], 0));
     const pick = items.find((i) => i.backdrop) || items.find((i) => i.poster);
     if (!pick) return blank;
     return {
@@ -731,6 +1365,40 @@ async function buscar(text, hints) {
   } catch (e) {
     traza("Almost Everything search failed", e.message);
   }
+  // El buscador del propio sitio primero: sus fichas llegan con carátula, año y nota.
+  const seen = new Set(found.map((f) => f.id));
+  let site = [];
+  try {
+    site = await vlLiveSearch(text);
+  } catch (e) {
+    traza("Almost Everything veren live search failed", e.message);
+  }
+  for (const item of site) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    found.push(item);
+  }
+  // Sin buscador en vivo queda el índice de WordPress: abierto, sin sesión, y sirve el título
+  // aunque no la carátula; así una búsqueda nunca vuelve vacía por un solo endpoint caído.
+  if (!site.length) {
+    try {
+      const raw = await vlGet(
+        VL.search + "?search=" + encodeURIComponent(String(text).slice(0, 80)) +
+          "&per_page=20&subtype[]=post&subtype[]=serie"
+      );
+      for (const hit of Array.isArray(raw) ? raw : []) {
+        const kind = hit && (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie";
+        const id = vlId(kind, Number(hit && hit.id));
+        if (!hit || !hit.id || seen.has(id)) continue;
+        seen.add(id);
+        const title = vlDecode(hit.title);
+        if (!title) continue;
+        found.push({ id, ref: id, title: title.slice(0, 200), kind });
+      }
+    } catch (e) {
+      traza("Almost Everything veren search failed", e.message);
+    }
+  }
   const titles = [text, ...(hints && hints.titles ? hints.titles : [])].filter(Boolean);
   return kino.rank.sortBySimilarity(found, titles, (item) => item.title).slice(0, 100);
 }
@@ -751,6 +1419,18 @@ export async function browse(ref, cursor) {
   if (!cat) throw kino.error("not_found", "esa fila ya no existe");
   const skip = cursor === null || cursor === undefined ? 0 : Number(cursor);
   if (!Number.isInteger(skip) || skip < 0 || skip > MAX_SKIP) throw kino.error("not_found", "página inválida");
+  if (cat.source === "vl") {
+    // El cursor de una fila de Verenlatino es el número de página del sitio, no un `skip`.
+    const page = skip > 0 ? Math.floor(skip / VL.pageSize) + 1 : 1;
+    if (cat.id === "vl_episodios") {
+      const items = await vlUltimasSeries(skip);
+      const next = items.length >= VL.pageSize ? String(skip + items.length) : undefined;
+      return next ? { items, next } : { items };
+    }
+    const found = await vlCatalog(cat.type, page);
+    const next = page < found.totalPages ? String(page * VL.pageSize) : undefined;
+    return next ? { items: found.items, next } : { items: found.items };
+  }
   const raw = await paginaDe(cat, skip);
   const items = raw.slice(0, PAGE_SIZE);
   const next = raw.length >= PAGE_SIZE ? String(skip + items.length) : undefined;
@@ -765,6 +1445,16 @@ function airDate(released) {
 export async function episodes(ref) {
   await null;
   const id = String(ref || "").trim();
+  const vl = vlParse(id);
+  if (vl && vl.kind === "series") return vlEpisodes(vl.postId);
+  const btx = btxParse(id);
+  if (btx && btx.kind === "series") {
+    // Sin sesión Bettix no entrega el listado de episodios (details-extra solo da rating,
+    // duración, fondos y reparto). Inventar una temporada de 24 episodios sería una lista
+    // que no reproduce: mejor una lista vacía y el aviso del reproductor.
+    traza("AE btx episodes sin sesión " + id);
+    throw kino.error("not_found", "Bettix no lista episodios sin sesión; abre la serie en la app.");
+  }
   if (!ITEM_ID.test(id)) throw kino.error("not_found", "id inválido");
   const data = await puerta("/v1/catalog?meta=" + encodeURIComponent(id), 15000);
   const meta = data && data.series && typeof data.series === "object" ? data.series : {};
@@ -812,6 +1502,78 @@ async function resolveStream(ref) {
   if (!target || !REF_ID.test(target)) {
     traza("AE resolve ref_invalido");
     throw kino.error("not_found", "ref inválido");
+  }
+
+  // BettixPlay: reproducción directa desde el plugin, sin JRLE. El tmdbId del ref es todo
+  // lo que la API necesita; el título solo adorna el contrato del resolver VIP y puede ir vacío.
+  const btxRefParsed = btxParse(target);
+  if (btxRefParsed) {
+    traza("AE resolve btx " + target);
+    return btxResolve(btxRefParsed, "");
+  }
+
+  // Verenlatino: la puerta del sitio (Turnstile + prueba de humanidad + byse) la abre
+  // JuanResolve Local Engine en un WebView en el origen. La receta va alineada con el
+  // VipRequest del engine 1.0.32: post_id / serie_id / season_num / episode_num / page.
+  if (/^https:\/\/verenlatino\.online\//i.test(target)) {
+    traza("AE resolve veren jrle page " + target);
+    return {
+      external: {
+        protocol: "juanresolve-local",
+        ref: JSON.stringify({
+          v: 1,
+          engine: "verenlatino",
+          site: VL.root,
+          page: target,
+          post_id: "",
+          serie_id: "",
+          season_num: "",
+          episode_num: "",
+          part: "1",
+          server: "nova",
+          servers: ["nova", "respaldo", "respaldo2"],
+        }).slice(0, 2048),
+        resolver: "com.juanresolve.localengine",
+      },
+    };
+  }
+
+  // No hay respaldo Bettix para un ref de Verenlatino: `direct/check` pide el `tmdbId`, y el sitio
+  // no lo publica (ni el REST, ni la ficha, ni el buscador: solo la ruta cacheada de la carátula).
+  // Inventar el id devolvía un streamUrl firmado para un título que no existe, así que se prefiere
+  // el motor de verdad y, si Bettix hace falta, se busca por título contra `btx.*` a mano.
+  const vlRef = vlParse(target);
+  if (vlRef) {
+    const serie = vlRef.kind === "series";
+    // La página real se recupera del índice WP para que el engine tenga la dirección de la ficha.
+    let page = "";
+    try {
+      const hits = await vlGet(
+        VL.search + "?include=" + vlRef.postId + "&per_page=1"
+      );
+      if (Array.isArray(hits) && hits[0] && hits[0].url) page = String(hits[0].url);
+    } catch (e) { traza("AE veren page lookup failed", vlRef.postId); }
+    const payload = {
+      v: 1,
+      engine: "verenlatino",
+      site: VL.root,
+      post_id: String(vlRef.postId),
+      serie_id: serie ? String(vlRef.postId) : "",
+      season_num: serie && vlRef.season ? String(vlRef.season) : "",
+      episode_num: serie && vlRef.episode ? String(vlRef.episode) : "",
+      part: "1",
+      page,
+      server: "nova",
+      servers: ["nova", "respaldo", "respaldo2"],
+    };
+    traza("AE resolve veren jrle " + target);
+    return {
+      external: {
+        protocol: "juanresolve-local",
+        ref: JSON.stringify(payload).slice(0, 2048),
+        resolver: "com.juanresolve.localengine",
+      },
+    };
   }
 
   const t0 = Date.now();

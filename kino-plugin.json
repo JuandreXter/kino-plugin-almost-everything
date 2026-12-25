@@ -1,15 +1,22 @@
 {
   "id": "almost-everything",
   "name": "Almost Everything",
-  "version": "0.1.6",
+  "version": "0.4.0",
   "apiVersion": 38,
   "entry": "plugin.js",
   "icon": "icon.png",
-  "description": "Catálogo gigante de películas y series en español latino: estrenos, recientes, VIP y reproducción directa.",
+  "description": "Catálogo de verenlatino.online y resolución directa de BettixPlay, películas y series en español latino.",
   "author": "JuandreXter",
   "homepage": "https://github.com/JuandreXter/kino-plugin-almost-everything",
   "hosts": [
-    "almost-everything.juandrexter.workers.dev"
+    "*.workers.dev",
+    "almost-everything.juandrexter.workers.dev",
+    "api-play.cinebetix.com",
+    "api-tv.cinebetix.com",
+    "cinebetix.com",
+    "eu.cinebetix.com",
+    "verenlatino.online",
+    "www.cinebetix.com"
   ],
   "fetchHosts": "any",
   "streamHosts": "any",
@@ -43,7 +50,10 @@
     "labelEn": "Almost Everything",
     "iconFile": "img/logo-ae.png",
     "menuOpens": "screen",
-    "opensFrom": ["menu", "settings"],
+    "opensFrom": [
+      "menu",
+      "settings"
+    ],
     "settingsButton": {
       "label": "Abrir Almost Everything",
       "labelEn": "Open Almost Everything"

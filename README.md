@@ -17,12 +17,25 @@ El plugin habla con tres cosas, y solo esas:
 - `vl.series.<postId>.<temporada>.<episodio>` — episodio concreto.
 - `btx.movie.<tmdbId>` / `btx.series.<tmdbId>` — BettixPlay; la reproduce el propio plugin (mp4 firmado).
 
-## Filas de la portada
+## Inicio = portada de verenlatino.online
 
-`vl_estrenos`, `vl_episodios`, `vl_top_peliculas`, `vl_top_series` y `vl_series` salen del sitio:
-estrenos y series del REST `verenlatino/v1/catalog` (40 por página, el de series cabe en tres),
-episodios de `wp/v2/serie?orderby=modified` cruzado por slug con la fila "últimos episodios" de la
-portada y por id con el catálogo completo. El resto de filas las sirve el worker.
+El `home()` no mezcla filas de la REST: parsea el HTML de la portada del sitio en el mismo orden
+en que él lo dibuja, y toma los ids de `data-movie` (hero) y del índice de slugs del catálogo:
+
+1. Hero de 5 destacados (`data-movie` del carrusel).
+2. «Navidad de película» (colección navideña).
+3. «Últimos estrenos 2026» (`row-latest-releases`).
+4. «Explora por marca» (`vl-marca-tiles` → `browse vl.marca.<marca>`).
+5. «Últimos episodios estrenados 2026» (`row-recent-episodes`, con `T·E` reales).
+6. «Top 10 de películas» (`row-top10`).
+7. «Top 10 de series» (`row-top10-series`).
+8. «Descubre algo diferente» (`vlu-discovery-grid` → `browse vl.discover.<colección>`).
+9. «Próximos estrenos de series» (`vlu-premieres-row`).
+
+Las tarjetas de marca y colección no son títulos reproducibles: al pulsarlas abren una fila con
+sus fichas reales (`go.browse`), y `resolve()` sobre su ref devuelve `not_found` en lugar de
+inventar una URL. El resto de pestañas (`Películas`, `Series`, `VIP`) y las filas del worker
+siguen disponibles en `section()` y `browse()`.
 
 ## Búsqueda
 

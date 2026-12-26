@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -55,7 +55,7 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4
 const SCRIM = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAANICAYAAABZsZ0MAAAVRUlEQVR42u3YZ98wcgFAYaVBPERJ9iijSNMeqYxEMiKZSUZlRqJCRZGt7ApZ2SqyUih7U8jMrBAqtGh8i+d3/899vbi+wHl5pplhypzTAAAAAG0iAAAAgAEAAAAAGAAAAADAMAPgFQAAAECbAQAAAAAGAAAAAGAAAAAAAAYAAAAAYAAAAAAAU3EAvBIAAABoMwAAAADAAAAAAAAMAAAAAMAAAAAAAAwAAAAAYCoOgGkBAACANgMAAAAADAAAAADAAAAAAAAMAAAAAGDiDIBXAQAAAG0GAAAAABgAAAAAgAEAAAAAGAAAAADAxBkArwYAAADaDAAAAAAwAAAAAAADAAAAABhmALwGAAAAaDMAAAAAwAAAAAAADAAAAADAAAAAAAAmzgB4LQAAANBmAAAAAIABAAAAABgAAAAAgAEAAAAATJwBMB0AAADQZgAAAACAAQAAAAAYAAAAAMAwA2B6AAAAoM0AAAAAAAMAAAAAMAAAAAAAAwAAAACYOAPgdQAAAECbAQAAAAAGAAAAAGAAAAAAAMMMgBkAAACANgMAAAAADAAAAADAAAAAAACGGQAzAgAAAG0GAAAAABgAAAAAgAEAAAAADDMApgAAAABtBgAAAAAYAAAAAIABAAAAABgAAAAAwMQZADMBAAAAbQYAAAAAGAAAAACAAQAAAAAMMwBmBgAAANoMAAAAADAAAAAAAAMAAAAAGGYAvB4AAABoMwAAAADAAAAAAAAMAAAAAGCYATALAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgVgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwBsAAACANgMAAAAADAAAAADAAAAAAACGGQBvBAAAANoMAAAAADAAAAAAAAMAAAAAGGYAzAYAAAC0GQAAAABgAAAAAAAGAAAAADDMAHgTAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgdgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwJsBAACANgMAAAAADAAAAADAAAAAAACGGQBzAAAAAG0GAAAAABgAAAAAgAEAAAAADDMA5gQAAADaDAAAAAAwAAAAAAADAAAAABhmAMwFAAAAtBkAAAAAYAAAAAAAlQEwNwAAANBmAAAAAIABAAAAABgAAAAAwDADYB4AAACgzQAAAAAAAwAAAAAwAAAAAIBhBsC8AAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA+QAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAPMDAAAAbQYAAAAAGAAAAABAZQAsAAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWBAAAABoMwAAAADAAAAAAAAMAAAAAGCYAfAWAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbAWwEAAIA2AwAAAAAMAAAAAKAyABYCAAAA2gwAAAAAMAAAAAAAAwAAAAAYZgAsDAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWAQAAABoMwAAAADAAAAAAAAqA2BRAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbA2wAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAG8HAAAA2gwAAAAAMAAAAACAygBYDAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsDgAAADQZgAAAACAAQAAAABUBsA7AAAAgDYDAAAAAAwAAAAAwAAAAAAAhhkASwAAAABtBgAAAAAYAAAAAIABAAAAAAwzAN4JAAAAtBkAAAAAYAAAAAAAlQHwLgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwLsBAACANgMAAAAADAAAAACgMgDeAwAAALQZAAAAAGAAAAAAAAYAAAAAMMwAeC8AAADQZgAAAACAAQAAAABUBsD7AAAAgDYDAAAAAAwAAAAAwAAAAAAAhhkASwIAAABtBgAAAAAYAAAAAEBlACwFAAAAtBkAAAAAYAAAAAAABgAAAAAwzABYGgAAAGgzAAAAAMAAAAAAACoDYBkAAACgzQAAAAAAAwAAAAAwAAAAAIBhBsCyAAAAQJsBAAAAAAYAAAAAUBkAywEAAABtBgAAAAAYAAAAAIABAAAAAAwzAJYHAAAA2gwAAAAAMAAAAACAygBYAQAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsCIAAADQZgAAAACAAQAAAABUBsBKAAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA9wMAAABtBgAAAAAYAAAAAEBlAKwMAAAAtBkAAAAAYAAAAAAAlQHwAQAAAKDNAAAAAAADAAAAADAAAAAAgGEGwAcBAACANgMAAAAADAAAAACgMgA+BAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWAUAAABoMwAAAADAAAAAAAAqA2BVAAAAoM0AAAAAAAMAAAAAqAyA1QAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAKsDAAAAbQYAAAAAGAAAAABAZQB8GAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsAYAAADQZgAAAACAAQAAAABUBsBHAAAAgDYDAAAAAAwAAAAAoDIA1gQAAADaDAAAAAAwAAAAAAADAAAAABhmAKwFAAAAtBkAAAAAYAAAAAAAlQHwUQAAAKDNAAAAAAADAAAAAKgMgLUBAACANgMAAAAADAAAAADAAAAAAACGGQAfAwAAANoMAAAAADAAAAAAgMoAWAcAAABoMwAAAADAAAAAAAAqA2BdAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbAegAAAECbAQAAAAAGAAAAAFAZAOsDAAAAbQYAAAAAGAAAAABAZQB8HAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsAEAAADQZgAAAACAAQAAAABUBsCGAAAAQJsBAAAAAAYAAAAAUBkAnwAAAADaDAAAAAAwAAAAAIDKANgIAAAAaDMAAAAAwAAAAAAADAAAAABgmAHwSQAAAKDNAAAAAAADAAAAAKgMgI0BAACANgMAAAAADAAAAACgMgA2AQAAANoMAAAAADAAAAAAAAMAAAAAGGYAbAoAAAC0GQAAAABgAAAAAACVAbAZAAAA0GYAAAAAgAEAAAAAVAbA5gAAAECbAQAAAAAGAAAAAFAZAFsAAAAAbQYAAAAAGAAAAACAAQAAAAAMMwA+BQAAALQZAAAAAGAAAAAAAJUBsCUAAADQZgAAAACAAQAAAABUBsCnAQAAgDYDAAAAAAwAAAAAoDIAtgIAAADaDAAAAAAwAAAAAAADAAAAABhmAHwGAAAAaDMAAAAAwAAAAAAAKgNgawAAAKDNAAAAAAADAAAAAKgMgG0AAACANgMAAAAADAAAAACgMgC2BQAAANoMAAAAADAAAAAAAAMAAAAAGGYAbAcAAAC0GQAAAABgAAAAAACVAfBZAAAAoM0AAAAAAAMAAAAAqAyAzwEAAABtBgAAAAAYAAAAAEBlAHweAAAAaDMAAAAAwAAAAAAAKgNgewAAAKDNAAAAAAADAAAAADAAAAAAgGEGwA4AAABAmwEAAAAABgAAAABQGQA7AgAAAG0GAAAAABgAAAAAQGUA7AQAAAC0GQAAAABgAAAAAACVAbAzAAAA0GYAAAAAgAEAAAAAVAbALgAAAECbAQAAAAAGAAAAAGAAAAAAAMMMgC8AAAAAbQYAAAAAGAAAAABAZQDsCgAAALQZAAAAAGAAAAAAAJUBsBsAAADQZgAAAACAAQAAAABUBsAXAQAAgDYDAAAAAAwAAAAAoDIAdgcAAADaDAAAAAAwAAAAAIDKAPgSAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgDwAAAKDNAAAAAAADAAAAAKgMgD0BAACANgMAAAAADAAAAACgMgC+DAAAALQZAAAAAGAAAAAAAJUB8BUAAACgzQAAAAAAAwAAAACoDICvAgAAAG0GAAAAABgAAAAAQGUA7AUAAAC0GQAAAABgAAAAAACVAbA3AAAA0GYAAAAAgAEAAAAAGAAAAADAMANgHwAAAKDNAAAAAAADAAAAAKgMgK8BAAAAbQYAAAAAGAAAAABAZQB8HQAAAGgzAAAAAMAAAAAAACoD4BsAAABAmwEAAAAABgAAAABQGQD7AgAAAG0GAAAAABgAAAAAQGUA7AcAAAC0GQAAAABgAAAAAACVAfBNAAAAoM0AAAAAAAMAAAAAqAyAbwEAAABtBgAAAAAYAAAAAIABAAAAAAwzAPYHAAAA2gwAAAAAMAAAAACAygA4AAAAAGgzAAAAAMAAAAAAACoD4NsAAABAmwEAAAAABgAAAABQGQAHAgAAAG0GAAAAABgAAAAAQGUAHAQAAAC0GQAAAABgAAAAAACVAXAwAAAA0GYAAAAAgAEAAAAAVAbAIQAAAECbAQAAAAAGAAAAAFAZAIcCAAAAbQYAAAAAGAAAAABAZQAcBgAAALQZAAAAAGAAAAAAAJUBcDgAAADQZgAAAACAAQAAAABUBsARAAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA7wAAAABtBgAAAAAYAAAAAEBlAHwXAAAAaDMAAAAAwAAAAAAAKgPgSAAAAKDNAAAAAAADAAAAAKgMgKMAAACANgMAAAAADAAAAACgMgCOBgAAANoMAAAAADAAAAAAgMoAOAYAAABoMwAAAADAAAAAAAAqA+BYAAAAoM0AAAAAAAMAAAAAqAyA4wAAAIA2AwAAAAAMAAAAAKAyAI4HAAAA2gwAAAAAMAAAAACAygD4HgAAANBmAAAAAIABAAAAAFQGwPcBAACANgMAAAAADAAAAACgMgB+AAAAALQZAAAAAGAAAAAAAJUBcAIAAADQZgAAAACAAQAAAABUBsCJAAAAQJsBAAAAAAYAAAAAUBkAJwEAAABtBgAAAAAYAAAAAEBlAPwQAAAAaDMAAAAAwAAAAAAAKgPgZAAAAKDNAAAAAAADAAAAADAAAAAAgGEGwCkAAABAmwEAAAAABgAAAABQGQCnAgAAAG0GAAAAABgAAAAAQGUAnAYAAAC0GQAAAABgAAAAAACVAXA6AAAA0GYAAAAAgAEAAAAAVAbAjwAAAIA2AwAAAAAMAAAAAKAyAM4AAAAA2gwAAAAAMAAAAACAygA4EwAAAGgzAAAAAMAAAAAAACoD4CwAAACgzQAAAAAAAwAAAACoDICzAQAAgDYDAAAAAAwAAAAAoDIAzgEAAADaDAAAAAAwAAAAAIDKADgXAAAAaDMAAAAAwAAAAAAAKgPgPAAAAKDNAAAAAAADAAAAAKgMgPMBAACANgMAAAAADAAAAACgMgB+DAAAALQZAAAAAGAAAAAAAJUB8BMAAACgzQAAAAAAAwAAAACoDICfAgAAAG0GAAAAABgAAAAAQGUAXAAAAAC0GQAAAABgAAAAAACVAXAhAAAA0GYAAAAAgAEAAAAAVAbAzwAAAIA2AwAAAAAMAAAAAKAyAC4CAAAA2gwAAAAAMAAAAACAygC4GAAAAGgzAAAAAMAAAAAAACoD4BIAAACgzQAAAAAAAwAAAACoDIBLAQAAgDYDAAAAAAwAAAAAoDIALgMAAADaDAAAAAAwAAAAAIDKAPg5AAAA0GYAAAAAgAEAAAAAVAbA5QAAAECbAQAAAAAGAAAAAFAZAL8AAAAA2gwAAAAAMAAAAACAygD4JQAAANBmAAAAAIABAAAAAFQGwBUAAABAmwEAAAAABgAAAABQGQBXAgAAAG0GAAAAABgAAAAAQGUAXAUAAAC0GQAAAAAwSQbArwAAAIA2AwAAAAAMAAAAAKAyAH4NAAAAtBkAAAAAYAAAAAAAlQFwNQAAANBmAAAAAIABAAAAAFQGwDUAAABAmwEAAAAABgAAAABQGQDXAgAAAG0GAAAAABgAAAAAQGUAXAcAAAC0GQAAAABgAAAAAACVAXA9AAAA0GYAAAAAgAEAAAAAVAbADQAAAECbAQAAAAAGAAAAAFAZADcCAAAAbQYAAAAAGAAAAABAZQDcBAAAALQZAAAAAGAAAAAAAJUBcDMAAADQZgAAAACAAQAAAABUBsAtAAAAQJsBAAAAAAYAAAAAUBkAtwIAAABtBgAAAAAYAAAAAEBlANwGAAAAtBkAAAAAYAAAAAAAlQFwOwAAANBmAAAAAIABAAAAAFQGwB0AAABAmwEAAAAABgAAAABQGQB3AgAAAG0GAAAAABgAAAAAQGUA/AYAAABoMwAAAADAAAAAAAAqA+C3AAAAQJsBAAAAAJNkANwFAAAAtBkAAAAAYAAAAAAAlQFwNwAAANBmAAAAAIABAAAAAFQGwD0AAABAmwEAAAAABgAAAABQGQC/AwAAANoMAAAAADAAAAAAgMoAuBcAAABoMwAAAADAAAAAAAAqA+A+AAAAoM0AAAAAAAMAAAAAqAyA+wEAAIA2AwAAAAAMAAAAAKAyAB4AAAAA2gwAAAAAMAAAAACAygB4EAAAAGgzAAAAAMAAAAAAACoD4CEAAACgzQAAAAAAAwAAAACoDIDfAwAAAG0GAAAAABgAAAAAQGUAPAwAAAC0GQAAAABgAAAAAACVAfAIAAAA0GYAAAAAwCQZAI8CAAAAbQYAAAAAGAAAAABAZQA8BgAAALQZAAAAAGAAAAAAAJUB8DgAAADQZgAAAACAAQAAAABUBsATAAAAQJsBAAAAAAYAAAAAUBkAfwAAAADaDAAAAAAwAAAAAIDKAPgjAAAA0GYAAAAAgAEAAAAAVAbAnwAAAIA2AwAAAAAMAAAAAKAyAJ4EAAAA2gwAAAAAMAAAAACAygB4CgAAAGgzAAAAAMAAAAAAACoD4GkAAACgzQAAAACASTIA/gwAAAC0GQAAAABgAAAAAACVAfAMAAAA0GYAAAAAgAEAAAAAVAbAswAAAECbAQAAAAAGAAAAAFAZAM8BAAAAbQYAAAAAGAAAAABAZQD8BQAAAGgzAAAAAMAAAAAAACoD4K8AAABAmwEAAAAABgAAAABQGQB/AwAAANoMAAAAADAAAAAAgMoAeB4AAABoMwAAAABgkgyAFwAAAIA2AwAAAAAMAAAAAKAyAF4EAAAA2gwAAAAAMAAAAACAygD4OwAAANBmAAAAAIABAAAAAFQGwD8AAACANgMAAAAADAAAAACgMgD+CQAAALQZAAAAAGAAAAAAAJUB8C8AAACgzQAAAAAAAwAAAACoDIB/AwAAAG0GAAAAABgAAAAAQGUAvAQAAAC0GQAAAAAwSQbAywAAAECbAQAAAAAGAAAAAFAZAP8BAAAA2gwAAAAAMAAAAACAygD4LwAAANBmAAAAAIABAAAAAFQGwP8AAACANgMAAAAAJoH/A7ooeayjYtieAAAAAElFTkSuQmCC";
 
 const TABS = [
-  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["vl_estrenos", "vl_episodios", "vl_top_peliculas", "vl_top_series", "vl_series", "recent_movies", "recent_series", "verenlatino_vip", "top10"] },
+  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["vl-holiday-feature", "row-latest-releases", "vl-marca-tiles", "row-recent-episodes", "row-top10", "row-top10-series", "vlu-discovery-grid", "vlu-premieres-row"] },
   { value: "peliculas", label: "Películas", labelEn: "Movies", rows: ["vl_estrenos", "vl_top_peliculas", "recent_movies", "movies", "top10"] },
   { value: "series", label: "Series", labelEn: "Series", rows: ["vl_episodios", "vl_top_series", "vl_series", "recent_series", "series"] },
   { value: "vip", label: "VIP", labelEn: "VIP", rows: ["verenlatino_vip"] },
@@ -85,6 +85,8 @@ function screenItem(item) {
   if (item.poster) out.poster = item.poster;
   if (item.year) out.year = item.year;
   if (typeof item.rating === "number") out.rating = item.rating;
+  if (item.vlNav) out.vlNav = true;
+  if (item.subtitle) out.subtitle = item.subtitle;
   return out;
 }
 
@@ -104,12 +106,10 @@ function slideItem(item) {
 const RANK_WIDTH = [69, 112, 110, 132, 117, 115, 109, 117, 114, 201];
 
 async function loadTab(value) {
-  // El hero de Inicio es el de la portada de verenlatino.online; se pide a la par que las
-  // filas para no sumar una espera más a la primera pintura.
-  const [rows, siteHero] = await Promise.all([
-    rowsFor(tabDef(value).rows),
-    value === "inicio" ? vlHero() : Promise.resolve([]),
-  ]);
+  // El Inicio es la portada de verenlatino.online parseada bloque por bloque.
+  const [rows, siteHero] = value === "inicio"
+    ? await (async () => { const p = await vlPortada(); return [p.rows, p.hero]; })()
+    : await Promise.all([rowsFor(tabDef(value).rows), Promise.resolve([])]);
   const byKey = new Map(rows.map((r) => [r.id, r.items || []]));
   let heroPool = [];
   if (value === "inicio") {
@@ -117,11 +117,8 @@ async function loadTab(value) {
   }
   if (value === "inicio") {
     if (!heroPool.length) {
-      const estrenos = (byKey.get("vl_estrenos") || []).filter((i) => i.backdrop);
-      const seriesVl = (byKey.get("vl_series") || []).filter((i) => i.backdrop);
-      const recentM = (byKey.get("recent_movies") || []).filter((i) => i.backdrop);
-      const recentS = (byKey.get("recent_series") || []).filter((i) => i.backdrop);
-      for (const pool of [estrenos, seriesVl, recentM, recentS]) {
+      const estrenos = (byKey.get("row-latest-releases") || []).filter((i) => i.backdrop);
+      for (const pool of [estrenos]) {
         for (const it of pool) {
           if (heroPool.length >= 5) break;
           heroPool.push(it);
@@ -151,7 +148,8 @@ async function loadTab(value) {
     if (hero.length >= 5) break;
   }
   const topSource =
-    (byKey.get("vl_estrenos") || []).length ? byKey.get("vl_estrenos")
+    (byKey.get("row-top10") || []).length ? byKey.get("row-top10")
+      : (byKey.get("row-latest-releases") || []).length ? byKey.get("row-latest-releases")
       : (byKey.get("recent_movies") || []).length ? byKey.get("recent_movies")
       : (byKey.get("movies") || []);
   const topMovies = topSource.slice(0, 10).map(screenItem);
@@ -419,6 +417,26 @@ function latBody(s, active, insets) {
   } else {
     for (const row of rows) {
       if (!row || !Array.isArray(row.items) || !row.items.length) continue;
+      if (row.nav) {
+        below.push({
+          type: "Text", key: "lat_nav_title_" + row.id, text: row.title,
+          style: "h5", bold: true,
+        });
+        below.push({
+          type: "SingleChildScrollView", key: "lat_nav_" + row.id,
+          scrollDirection: "horizontal",
+          child: {
+            type: "Row", key: "lat_nav_row_" + row.id, gap: 12,
+            children: row.items.slice(0, 12).map((it, i) => ({
+              type: "ElevatedButton",
+              key: "lat_nav_btn_" + row.id + "_" + i,
+              labelText: it.title,
+              onPressed: { go: { browse: { ref: it.ref, title: it.title } } },
+            })),
+          },
+        });
+        continue;
+      }
       below.push({
         type: "titleRail", key: "lat_rail_" + row.id, title: row.title,
         items: row.items, ref: row.ref || undefined, size: "medium",
@@ -690,6 +708,8 @@ function vlItem(raw, fallbackKind) {
   if (!title) return null;
   const id = vlId(kind, postId);
   const item = { id, ref: id, title: title.slice(0, 200), kind };
+  const page = raw.url ? vlUrl(raw.url) : undefined;
+  if (page) item.vlPage = page;
   const poster = vlUrl(raw.poster);
   if (poster) item.poster = poster;
   const backdrop = vlUrl(raw.backdrop);
@@ -891,36 +911,159 @@ async function vlRow(cat) {
   }
 }
 
-// El hero de Inicio es el que gira en la portada del sitio: se leen los slides del HTML y
-// cada uno se convierte a un ref `vl.<kind>.<postId>` igual que el resto del catálogo, para
-// que el engine JRLE reciba siempre `post_id` y la dirección de la ficha por separado.
-async function vlPostBySearch(title) {
-  const raw = await vlGet(
-    VL.search + "?search=" + encodeURIComponent(String(title).slice(0, 80)) +
-      "&per_page=5&subtype[]=post&subtype[]=serie"
-  );
-  if (!Array.isArray(raw) || !raw.length) return null;
-  const clean = (s) => vlDecode(s).toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9áéíóúñ]+/g, " ").trim();
-  const want = clean(title);
-  for (const hit of raw) {
-    if (!hit || !hit.id) continue;
-    if (clean(hit.title) === want) {
-      return {
-        id: Number(hit.id),
-        kind: (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie",
-        page: hit.url ? String(hit.url) : "",
-      };
+// --- Portada real de verenlatino.online --------------------------------------
+// El inicio del plugin NO es una mezcla de filas de la REST: es la portada del sitio,
+// parseada en el mismo orden en que la dibuja él. El HTML trae los bloques y el hero
+// con `data-movie` (id, tipo, título, póster, año y nota), así que los ids son reales
+// y no hay que adivinarlos por título.
+
+let vlSlugCache = { at: 0, map: null };
+
+function vlSlugOfLink(link) {
+  const m = /\/((?:serie|pelicula)\/)?([^/"'?#]+)\/?(?:[?#].*)?$/.exec(String(link || "").replace(/&#038;/g, "&"));
+  return m ? m[2].toLowerCase() : null;
+}
+
+async function vlSlugIndex() {
+  if (vlSlugCache.map && Date.now() - vlSlugCache.at < 60000) return vlSlugCache.map;
+  const map = new Map();
+  const pages = [];
+  for (const type of ["movie", "series"]) {
+    for (let p = 1; p <= 3; p++) {
+      pages.push(vlCatalogPage(type, p, 40).catch(() => ({ items: [] })));
     }
   }
-  const hit = raw.find((x) => x && x.id);
-  if (!hit) return null;
+  for (const res of await Promise.all(pages)) {
+    for (const it of res.items || []) {
+      const slug = vlSlugOfLink(it.vlPage || "");
+      if (slug && !map.has(slug)) map.set(slug, it);
+    }
+  }
+  vlSlugCache = { at: Date.now(), map };
+  return map;
+}
+
+// Recorta un bloque `<section>` a partir de una marca, hasta el siguiente `<section>`.
+function vlSectionOf(html, marker) {
+  const i = html.indexOf(marker);
+  if (i < 0) return "";
+  const start = html.lastIndexOf("<section", i);
+  const from = start >= 0 ? start : i;
+  const next = html.indexOf("<section", from + 9);
+  return html.slice(from, next > 0 ? next : from + 60000);
+}
+
+function vlCardsOf(section, cls) {
+  return section.split('class="' + cls).slice(1).map((chunk) => chunk.slice(0, 5000));
+}
+
+function vlAttr(block, name) {
+  const m = new RegExp('\\b' + name + '="([^"]*)"').exec(block);
+  return m ? vlDecode(m[1]) : "";
+}
+
+function vlMetaOf(block) {
+  const meta = /class="pm-hp-meta">([\s\S]{0,300}?)<\/div>/.exec(block);
+  if (!meta) return {};
+  const text = vlDecode(meta[1]).replace(/<[^>]+>/g, " ");
+  const year = /\b(19|20)\d{2}\b/.exec(text);
+  const rating = /★\s*(\d+(?:[.,]\d+)?)/.exec(text);
   return {
-    id: Number(hit.id),
-    kind: (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie",
-    page: hit.url ? String(hit.url) : "",
+    year: year ? year[0] : undefined,
+    rating: rating ? Number(rating[1].replace(",", ".")) : undefined,
   };
 }
 
+// Convierte una tarjeta renderizada de la portada en un ítem con ref `vl.*` real.
+// El id sale del índice de slugs del catálogo; si el título está fuera de las primeras
+// páginas, se rescata por el buscador en vivo (que devuelve id y tipo).
+async function vlCardItem(block, index, kindHint) {
+  const href = /href="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+  const link = href ? vlDecode(href[1]).replace(/&autoplay=1$/, "") : "";
+  const img = /(?:data-bg|<img[^>]*\bsrc)="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+  const poster = img ? vlUrl(img[1]) : undefined;
+  const epLink = /\/serie\/([^/"'?]+)\/temporada-(\d{1,3})\/episodio-(\d{1,4})\//.exec(link);
+  const label = vlAttr(block, "aria-label") || vlAttr(block, "alt") ||
+    (/<strong>([^<]+)<\/strong>/.exec(block) ? vlDecode(/<strong>([^<]+)<\/strong>/.exec(block)[1]) : "");
+  const title = label.replace(/\s*\(T\d+\s*•\s*E\d+\)\s*$/i, "").trim();
+  if (!title || !link) return null;
+
+  const meta = vlMetaOf(block);
+  const slug = epLink ? epLink[1].toLowerCase() : vlSlugOfLink(link);
+  let hit = slug ? index.get(slug) : null;
+  if (!hit) {
+    try {
+      const found = await vlLiveSearch(title);
+      hit = found.find((x) => x.kind === (kindHint || (epLink ? "series" : "movie"))) || found[0] || null;
+    } catch (e) { traza("AE portada card lookup failed", title); }
+  }
+  if (!hit) {
+    try { hit = await vlPostBySearch(title); } catch (e) { traza("AE portada wp lookup failed", title); }
+  }
+  if (!hit) return null;
+
+  const parsed = vlParse(hit.ref) || (hit.id > 0 ? { kind: hit.kind || (epLink ? "series" : "movie"), postId: Number(hit.id) } : null);
+  if (!parsed) return null;
+  const id = vlId(parsed.kind, parsed.postId,
+    epLink ? Number(epLink[2]) : undefined,
+    epLink ? Number(epLink[3]) : undefined);
+  const out = { id, ref: id, title: title.slice(0, 200), kind: parsed.kind };
+  const art = poster || hit.poster;
+  if (art) out.poster = art;
+  if (hit.backdrop) out.backdrop = hit.backdrop;
+  const year = meta.year || (/(\d{4})\s*\)\s*$/.exec(title) ? /(\d{4})\s*\)\s*$/.exec(title)[1] : hit.year);
+  if (year) out.year = String(year).slice(0, 4);
+  if (typeof meta.rating === "number") out.rating = meta.rating;
+  else if (typeof hit.rating === "number") out.rating = hit.rating;
+  return out;
+}
+
+async function vlRowFromHtml(html, marker, cardCls, title, genre, index, limit) {
+  const seg = vlSectionOf(html, marker);
+  if (!seg) return null;
+  const cards = vlCardsOf(seg, cardCls);
+  if (!cards.length) return null;
+  const items = [];
+  const seen = new Set();
+  // Acotado a 24 tarjetas: el carrusel de la portada no muestra más.
+  for (const block of cards.slice(0, 24)) {
+    const it = await vlCardItem(block, index, genre === "series" ? "series" : "movie");
+    if (!it || seen.has(it.id)) continue;
+    seen.add(it.id);
+    items.push(it);
+    if (items.length >= (limit || 24)) break;
+  }
+  return items.length ? { id: marker, title, genre, ref: marker, items } : null;
+}
+
+function vlNavCard(block, prefix) {
+  const href = /href="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+  const img = /<img[^>]*\bsrc="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+  const strong = /<strong>([^<]+)<\/strong>/.exec(block);
+  const small = /<small>([^<]+)<\/small>/.exec(block);
+  if (!href || !strong) return null;
+  const label = vlDecode(strong[1]).trim();
+  if (!label || label === "Todas las colecciones") return null;
+  const discover = /[?&]vl_discover=([A-Za-z0-9_-]+)/.exec(href[1]);
+  const key = discover ? discover[1].toLowerCase()
+    : (vlSlugOfLink(href[1]) || label.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+  const id = prefix + "." + key.slice(0, 64);
+  const out = { id, ref: id, title: label, kind: "movie", vlNav: true, vlPage: vlDecode(href[1]) };
+  const art = img ? vlUrl(img[1]) : undefined;
+  if (art) out.poster = art;
+  const sub = small ? vlDecode(small[1]).trim() : "";
+  if (sub) out.subtitle = sub.slice(0, 80);
+  return out;
+}
+
+function vlNavRow(html, marker, cardCls, title, prefix) {
+  const seg = vlSectionOf(html, marker);
+  if (!seg) return null;
+  const items = vlCardsOf(seg, cardCls).map((b) => vlNavCard(b, prefix)).filter(Boolean);
+  return items.length ? { id: marker, title, ref: marker, items, nav: true } : null;
+}
+
+// Las cinco tarjetas del carrusel: vienen directamente con `data-movie` en el HTML.
 async function vlHero() {
   try {
     const html = await vlHomeHtml();
@@ -928,32 +1071,28 @@ async function vlHero() {
     const seen = new Set();
     const slides = html.match(/<article[^>]*class="hero-slide[^"]*"[\s\S]{0,4500}?<\/article>/g) || [];
     for (const block of slides) {
-      const link = /href="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+      const raw = /data-movie="([^"]+)"/.exec(block);
       const bg = /data-bg="([^"]+)"/.exec(block);
-      const title = /<img[^>]*class="hero-movie-logo"[^>]*alt="([^"]*)"/.exec(block) ||
-        /<h2[^>]*>([^<]+)<\/h2>/.exec(block) ||
-        /<img[^>]*alt="([^"]+)"/.exec(block);
-      if (!link || !bg) continue;
-      const name = title ? vlDecode(title[1]) : "";
-      if (!name || seen.has(link[1])) continue;
-      seen.add(link[1]);
-      let post = null;
-      try { post = await vlPostBySearch(name); } catch (e) { traza("AE hero post lookup failed", name); }
-      const id = post && post.id > 0 ? vlId(post.kind, post.id) : null;
-      if (!id) continue;
-      const kind = post ? post.kind : (/\/serie\//.test(link[1]) ? "series" : "movie");
+      if (!raw || !bg) continue;
+      let movie;
+      try { movie = JSON.parse(vlDecode(raw[1])); } catch (e) { continue; }
+      const kind = movie.type === "serie" ? "series" : "movie";
+      const id = vlId(kind, Number(movie.id));
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
       const image = vlUrl(bg[1]);
       if (!image) continue;
-      out.push({
-        ref: id,
-        id,
-        kind,
-        title: name.slice(0, 200),
-        image,
-        poster: image,
-        backdrop: image,
-        vlPage: (post && post.page) || link[1].split("?")[0],
-      });
+      const poster = vlUrl(movie.poster);
+      const item = {
+        ref: id, id, kind, title: vlDecode(movie.title).slice(0, 200),
+        image, poster: poster || image, backdrop: image,
+        vlPage: vlDecode(movie.link || ""),
+      };
+      const year = String(movie.year || "").slice(0, 4);
+      if (/^\d{4}$/.test(year)) item.year = year;
+      const rating = Number(movie.rating);
+      if (Number.isFinite(rating) && rating > 0 && rating <= 10) item.rating = rating;
+      out.push(item);
       if (out.length >= 5) break;
     }
     return out;
@@ -961,6 +1100,66 @@ async function vlHero() {
     traza("Almost Everything veren hero failed", e.message);
     return [];
   }
+}
+
+// Inicio = portada del sitio, bloque por bloque y en el mismo orden.
+let vlPortadaCache = { at: 0, data: null };
+
+async function vlPortada() {
+  if (vlPortadaCache.data && Date.now() - vlPortadaCache.at < 45000) {
+    const d = vlPortadaCache.data;
+    return { hero: d.hero.slice(0, 5), rows: d.rows.map((r) => ({ ...r, items: r.items.slice(0, SCREEN_ROW) })) };
+  }
+  const [html, index] = await Promise.all([vlHomeHtml(), vlSlugIndex()]);
+  const hero = await vlHero();
+  const rows = [];
+  // El banner «Navidad de película» de la portada abre la colección navideña del sitio.
+  try {
+    const navidad = (await vlLiveSearch("navidad")).slice(0, 12);
+    if (navidad.length) {
+      rows.push({ id: "vl-holiday-feature", title: "Navidad de película", genre: "peliculas",
+        ref: "vl.discover.navidad", items: navidad });
+    }
+  } catch (e) { traza("AE portada navidad failed", e.message); }
+  const specs = [
+    ["row-latest-releases", "pm-popular-item", "Últimos estrenos 2026", "peliculas", "title"],
+    ["vl-marca-tiles", "vl-marca-tile", "Explora por marca", "", "nav:vl.marca"],
+    ["row-recent-episodes", "pm-popular-item", "Últimos episodios estrenados 2026", "series", "title"],
+    ["row-top10", "top10-item-wrap", "Top 10 de películas", "peliculas", "title"],
+    ["row-top10-series", "top10-item-wrap", "Top 10 de series", "series", "title"],
+    ["vlu-discovery-grid", "vlu-discovery-card", "Descubre algo diferente", "", "nav:vl.discover"],
+    ["vlu-premieres-row", "pm-popular-item", "Próximos estrenos de series", "series", "title"],
+  ];
+  for (const [marker, cls, title, genre, mode] of specs) {
+    try {
+      if (mode.indexOf("nav:") === 0) {
+        const row = vlNavRow(html, marker, cls, title, mode.slice(4));
+        if (row) rows.push(row);
+      } else {
+        const row = await vlRowFromHtml(html, marker, cls, title, genre, index, 24);
+        if (row) rows.push(row);
+      }
+    } catch (e) {
+      traza("AE portada row failed", marker, e.message);
+    }
+  }
+  vlPortadaCache = { at: Date.now(), data: { hero, rows } };
+  return { hero: hero.slice(0, 5), rows: rows.map((r) => ({ ...r, items: r.items.slice(0, SCREEN_ROW) })) };
+}
+
+// Una marca o colección de la portada abre sus títulos desde el buscador en vivo.
+async function vlNavBrowse(id) {
+  const m = /^(vl\.marca|vl\.discover)\.([A-Za-z0-9_-]{1,64})$/.exec(String(id || ""));
+  if (!m) throw kino.error("not_found", "esa colección ya no existe");
+  const q = m[2].replace(/-/g, " ").trim();
+  if (!q) throw kino.error("not_found", "esa colección ya no existe");
+  const hits = await vlLiveSearch(q);
+  const items = hits.slice(0, 60).map((it) => ({ ...it }));
+  return {
+    title: q.charAt(0).toUpperCase() + q.slice(1),
+    items,
+    next: undefined,
+  };
 }
 
 // Un id de serie abre su página y de ahí se leen los enlaces de episodio que el sitio ya
@@ -1283,7 +1482,8 @@ async function paginaDe(cat, skip) {
 
 export async function home() {
   await null;
-  return rowsFor(tabDef("inicio").rows);
+  const p = await vlPortada();
+  return p.rows;
 }
 
 // One Home row. Extracted so `home` and `section` read from the same place: a row that renders
@@ -1415,8 +1615,15 @@ export async function search(query) {
 
 export async function browse(ref, cursor) {
   await null;
+  if (/^vl\.(marca|discover)\./.test(String(ref || ""))) return vlNavBrowse(ref);
   const cat = CATALOGS.find((c) => c.key === ref);
-  if (!cat) throw kino.error("not_found", "esa fila ya no existe");
+  if (!cat) {
+    // «Ver más» de un bloque de la portada: sirve los títulos de ese bloque.
+    const portada = await vlPortada();
+    const row = portada.rows.find((r) => r.id === ref);
+    if (row && !row.nav) return { items: row.items };
+    throw kino.error("not_found", "esa fila ya no existe");
+  }
   const skip = cursor === null || cursor === undefined ? 0 : Number(cursor);
   if (!Number.isInteger(skip) || skip < 0 || skip > MAX_SKIP) throw kino.error("not_found", "página inválida");
   if (cat.source === "vl") {
@@ -1502,6 +1709,11 @@ async function resolveStream(ref) {
   if (!target || !REF_ID.test(target)) {
     traza("AE resolve ref_invalido");
     throw kino.error("not_found", "ref inválido");
+  }
+
+  // Las tarjetas de marca y colección abren una fila, no un reproductor.
+  if (/^vl\.(marca|discover)\./.test(target)) {
+    throw kino.error("not_found", "Abre esta colección desde la fila para ver sus títulos.");
   }
 
   // BettixPlay: reproducción directa desde el plugin, sin JRLE. El tmdbId del ref es todo

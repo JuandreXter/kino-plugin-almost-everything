@@ -185,6 +185,9 @@ test("home: los ocho bloques de la portada de verenlatino.online en el mismo ord
     assert.ok(r.items.every((i) => i.poster && i.poster.startsWith("https://verenlatino.online/")), r.id);
   }
   assert.equal(rows[1].items[0].id, "vl.movie.2130");
+  assert.equal(rows[1].items[0].title, "Humint");
+  assert.equal(rows[1].items[0].year, "2026");
+  assert.ok(rows.every((r) => r.items.every((i) => !/\(\d{4}\)/.test(i.title))));
   assert.equal(rows[3].items[0].id, "vl.series.2129.4.8");
   assert.equal(rows[4].items[0].id, "vl.movie.1376");
   assert.equal(rows[2].items[0].id, "vl.marca.marvel");
@@ -198,6 +201,9 @@ test("hero: cinco destacados con id, foto y nota del data-movie del sitio", asyn
   assert.ok(st.hero.length >= 1);
   assert.ok(st.hero.every((h) => h.image && h.ref && h.id));
   assert.equal(st.hero[0].id, "vl.movie.1969");
+  assert.equal(st.hero[0].title, "Yo soy Rocky");
+  assert.equal(st.hero[0].year, "2026");
+  assert.ok(!JSON.stringify(st).includes("(2026)"));
   assert.ok(JSON.stringify(st).length < 64000);
 });
 

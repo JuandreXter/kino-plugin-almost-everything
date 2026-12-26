@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.6.0";
+const VERSION = "0.6.1";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -699,12 +699,25 @@ function vlDecode(value) {
     .trim();
 }
 
+// El sitio publica los títulos con el año entre paréntesis («Humint (2026)»).
+// Kino rellena la ficha de TMDB buscando por `go.title` y solo acepta
+// { ref, kind, id?, title? }: con el año pegado no encuentra el título y lo
+// dibuja duplicado. Se separa una vez, aquí, y el año va en su propio campo.
+function vlCleanTitle(raw) {
+  const decoded = vlDecode(raw);
+  const m = /\s*\((\d{4})\)\s*$/.exec(decoded);
+  return {
+    title: (m ? decoded.slice(0, m.index) : decoded).trim(),
+    year: m ? m[1] : undefined,
+  };
+}
+
 function vlItem(raw, fallbackKind) {
   if (!raw || typeof raw !== "object") return null;
   const postId = Number(raw.id);
   if (!Number.isInteger(postId) || postId <= 0) return null;
   const kind = raw.type === "series" ? "series" : raw.type === "movie" ? "movie" : fallbackKind || "movie";
-  const title = vlDecode(raw.title);
+  const { title, year: yearInTitle } = vlCleanTitle(raw.title);
   if (!title) return null;
   const id = vlId(kind, postId);
   const item = { id, ref: id, title: title.slice(0, 200), kind };
@@ -714,8 +727,8 @@ function vlItem(raw, fallbackKind) {
   if (poster) item.poster = poster;
   const backdrop = vlUrl(raw.backdrop);
   if (backdrop) item.backdrop = backdrop;
-  const year = /(\d{4})\s*\)\s*$/.exec(title);
-  if (year) item.year = year[1];
+  const year = yearInTitle || (raw.year ? String(raw.year).slice(0, 4) : undefined);
+  if (year) item.year = year;
   return item;
 }
 
@@ -985,7 +998,8 @@ async function vlCardItem(block, index, kindHint) {
   const epLink = /\/serie\/([^/"'?]+)\/temporada-(\d{1,3})\/episodio-(\d{1,4})\//.exec(link);
   const label = vlAttr(block, "aria-label") || vlAttr(block, "alt") ||
     (/<strong>([^<]+)<\/strong>/.exec(block) ? vlDecode(/<strong>([^<]+)<\/strong>/.exec(block)[1]) : "");
-  const title = label.replace(/\s*\(T\d+\s*•\s*E\d+\)\s*$/i, "").trim();
+  const clean = vlCleanTitle(label.replace(/\s*\(T\d+\s*•\s*E\d+\)\s*$/i, ""));
+  const title = clean.title;
   if (!title || !link) return null;
 
   const meta = vlMetaOf(block);
@@ -1011,7 +1025,7 @@ async function vlCardItem(block, index, kindHint) {
   const art = poster || hit.poster;
   if (art) out.poster = art;
   if (hit.backdrop) out.backdrop = hit.backdrop;
-  const year = meta.year || (/(\d{4})\s*\)\s*$/.exec(title) ? /(\d{4})\s*\)\s*$/.exec(title)[1] : hit.year);
+  const year = meta.year || clean.year || hit.year;
   if (year) out.year = String(year).slice(0, 4);
   if (typeof meta.rating === "number") out.rating = meta.rating;
   else if (typeof hit.rating === "number") out.rating = hit.rating;
@@ -1083,12 +1097,13 @@ async function vlHero() {
       const image = vlUrl(bg[1]);
       if (!image) continue;
       const poster = vlUrl(movie.poster);
+      const clean = vlCleanTitle(movie.title);
       const item = {
-        ref: id, id, kind, title: vlDecode(movie.title).slice(0, 200),
+        ref: id, id, kind, title: clean.title.slice(0, 200),
         image, poster: poster || image, backdrop: image,
         vlPage: vlDecode(movie.link || ""),
       };
-      const year = String(movie.year || "").slice(0, 4);
+      const year = clean.year || String(movie.year || "").slice(0, 4);
       if (/^\d{4}$/.test(year)) item.year = year;
       const rating = Number(movie.rating);
       if (Number.isFinite(rating) && rating > 0 && rating <= 10) item.rating = rating;
@@ -1190,7 +1205,7 @@ async function vlEpisodes(postId) {
   }
   out.sort((a, b) => a.season - b.season || a.number - b.number);
   const series = {
-    title: vlDecode((raw.title && raw.title.rendered) || "").slice(0, 200),
+    title: vlCleanTitle((raw.title && raw.title.rendered) || "").title.slice(0, 200),
   };
   if (!series.title) delete series.title;
   return { series, episodes: out };
@@ -1591,9 +1606,11 @@ async function buscar(text, hints) {
         const id = vlId(kind, Number(hit && hit.id));
         if (!hit || !hit.id || seen.has(id)) continue;
         seen.add(id);
-        const title = vlDecode(hit.title);
-        if (!title) continue;
-        found.push({ id, ref: id, title: title.slice(0, 200), kind });
+        const clean = vlCleanTitle(hit.title);
+        if (!clean.title) continue;
+        const item = { id, ref: id, title: clean.title.slice(0, 200), kind };
+        if (clean.year) item.year = clean.year;
+        found.push(item);
       }
     } catch (e) {
       traza("Almost Everything veren search failed", e.message);

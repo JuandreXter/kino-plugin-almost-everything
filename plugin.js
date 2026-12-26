@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -1704,6 +1704,93 @@ export async function episodes(ref) {
  * never written here. A title the door has nothing for comes back as an empty list, and an empty
  * list is a sentence the person can read, not an error.
  */
+// Identificador estable del cliente (Kino identity → ae_uid en storage). Se envía al
+// worker en /v1/identify, /v1/track y dentro del ref que recibe JRLE, para poder
+// atribuir reproducciones y logs a la misma persona sin guardar datos personales.
+async function clientUid() {
+  let uid = null;
+  try { uid = kino.storage.get("ae_uid"); } catch { /* sin storage */ }
+  if (typeof uid === "string" && /^[a-f0-9]{8,64}$/i.test(uid)) return uid.toLowerCase();
+  try {
+    if (kino.identity && typeof kino.identity.telegram === "function") {
+      const res = await kino.identity.telegram();
+      const id = res && typeof res.id === "string" ? res.id.trim().toLowerCase() : "";
+      if (/^[a-f0-9]{8,64}$/.test(id)) {
+        try { kino.storage.set("ae_uid", id); } catch { /* sin storage */ }
+        try {
+          await puerta("/v1/identify", 6000, { method: "POST", body: JSON.stringify({ uid: id }) });
+        } catch (e) { traza("AE identify failed", e.message); }
+        return id;
+      }
+    }
+  } catch (e) { traza("AE clientUid identity failed", e.message); }
+  return null;
+}
+
+// El catálogo de verenlatino.online no publica tmdbId. Se traduce el postId a un
+// título (wp/v2/search?include=) y de ahí a tmdbId por kino.meta (Kino ya busca
+// en TMDB) o, si no hay meta, por el endpoint abierto de Bettix. Verenlatino NO
+// participa en la reproducción: solo dio el nombre del título.
+async function vlTmdbOf(vlRef) {
+  let hit = null;
+  try {
+    const raw = await vlGet(VL.search + "?include=" + vlRef.postId + "&per_page=1", 8000);
+    hit = Array.isArray(raw) ? raw[0] : null;
+  } catch (e) { traza("AE vl title lookup failed", vlRef.postId); }
+  if (!hit || !hit.title) return null;
+  const rawTitle = vlDecode(String(hit.title));
+  const kind = (hit.subtype === "serie" || hit.type === "serie") ? "series" : "movie";
+  const title = rawTitle.replace(/\s*\(\d{4}\)\s*$/, "").trim().slice(0, 200);
+  const yearMatch = /\((\d{4})\)\s*$/.exec(rawTitle);
+  const year = yearMatch ? Number(yearMatch[1]) : undefined;
+  if (!title) return null;
+
+  try {
+    if (kino.meta && kino.meta.byTitle === true) {
+      const ans = await kino.meta({ type: kind, title, year });
+      const tmdb = ans && ans.ids && Number(ans.ids.tmdb);
+      if (Number.isInteger(tmdb) && tmdb > 0) return { tmdb, title, kind, year };
+    }
+  } catch (e) { traza("AE meta byTitle failed", title, e.message); }
+
+  try {
+    const d = await btxFetch("/api/vod/details-extra?title=" + encodeURIComponent(title), { timeoutMs: 8000 });
+    const tmdb = Number(d && ((d.data && d.data.tmdbId) || d.tmdbId));
+    if (Number.isInteger(tmdb) && tmdb > 0) return { tmdb, title, kind, year };
+  } catch (e) { traza("AE btx title lookup failed", title); }
+  return null;
+}
+
+// Hand-off a JuanResolve Local Engine para fuentes que lo necesiten. El plugin le
+// pasa el uid del cliente y el token sellado del worker para que JRLE reporte cada
+// paso (start, progress, result, error) a /v1/jrle/log. Nunca se incluye una URL
+// de verenlatino.online ni el secreto se reenvía dentro del `ref` del log.
+async function jrleExternal(meta) {
+  let logToken = "";
+  try {
+    if (typeof kino.secret === "function") logToken = String(kino.secret("proxyToken") || "");
+  } catch (e) { traza("AE secret proxyToken failed", e.message); }
+  const uid = await clientUid();
+  const payload = {
+    v: 1,
+    engine: String(meta.engine || "generic"),
+    uid: uid || undefined,
+    clientId: uid || undefined,
+    logEndpoint: "https://almost-everything.juandrexter.workers.dev/v1/jrle/log",
+    logToken: logToken || undefined,
+    title: meta.title || undefined,
+    kind: meta.kind || undefined,
+    ref: meta.ref || undefined,
+  };
+  return {
+    external: {
+      protocol: "juanresolve-local",
+      ref: JSON.stringify(payload).slice(0, 2048),
+      resolver: "com.juanresolve.localengine",
+    },
+  };
+}
+
 async function resolveStream(ref) {
   const target = String(ref || "").trim();
   if (!target || !REF_ID.test(target)) {
@@ -1724,68 +1811,30 @@ async function resolveStream(ref) {
     return btxResolve(btxRefParsed, "");
   }
 
-  // Verenlatino: la puerta del sitio (Turnstile + prueba de humanidad + byse) la abre
-  // JuanResolve Local Engine en un WebView en el origen. La receta va alineada con el
-  // VipRequest del engine 1.0.32: post_id / serie_id / season_num / episode_num / page.
-  if (/^https:\/\/verenlatino\.online\//i.test(target)) {
-    traza("AE resolve veren jrle page " + target);
-    return {
-      external: {
-        protocol: "juanresolve-local",
-        ref: JSON.stringify({
-          v: 1,
-          engine: "verenlatino",
-          site: VL.root,
-          page: target,
-          post_id: "",
-          serie_id: "",
-          season_num: "",
-          episode_num: "",
-          part: "1",
-          server: "nova",
-          servers: ["nova", "respaldo", "respaldo2"],
-        }).slice(0, 2048),
-        resolver: "com.juanresolve.localengine",
-      },
-    };
-  }
-
-  // No hay respaldo Bettix para un ref de Verenlatino: `direct/check` pide el `tmdbId`, y el sitio
-  // no lo publica (ni el REST, ni la ficha, ni el buscador: solo la ruta cacheada de la carátula).
-  // Inventar el id devolvía un streamUrl firmado para un título que no existe, así que se prefiere
-  // el motor de verdad y, si Bettix hace falta, se busca por título contra `btx.*` a mano.
-  const vlRef = vlParse(target);
-  if (vlRef) {
-    const serie = vlRef.kind === "series";
-    // La página real se recupera del índice WP para que el engine tenga la dirección de la ficha.
-    let page = "";
+  // verenlatino.online es SOLO catálogo. Un ref `vl.*` se traduce a tmdbId por
+  // título (kino.meta / Bettix) y se resuelve con Bettix u otras fuentes directas,
+  // sin pasar por la web ni mandar post_id a JRLE.
+  let vlRef = vlParse(target);
+  if (!vlRef && /^https:\/\/verenlatino\.online\//i.test(target)) {
     try {
-      const hits = await vlGet(
-        VL.search + "?include=" + vlRef.postId + "&per_page=1"
-      );
-      if (Array.isArray(hits) && hits[0] && hits[0].url) page = String(hits[0].url);
-    } catch (e) { traza("AE veren page lookup failed", vlRef.postId); }
-    const payload = {
-      v: 1,
-      engine: "verenlatino",
-      site: VL.root,
-      post_id: String(vlRef.postId),
-      serie_id: serie ? String(vlRef.postId) : "",
-      season_num: serie && vlRef.season ? String(vlRef.season) : "",
-      episode_num: serie && vlRef.episode ? String(vlRef.episode) : "",
-      part: "1",
-      page,
-      server: "nova",
-      servers: ["nova", "respaldo", "respaldo2"],
-    };
-    traza("AE resolve veren jrle " + target);
-    return {
-      external: {
-        protocol: "juanresolve-local",
-        ref: JSON.stringify(payload).slice(0, 2048),
-        resolver: "com.juanresolve.localengine",
-      },
-    };
+      const found = await vlPostBySearch(target.split("/").filter(Boolean).pop() || "");
+      if (found && found.id > 0) vlRef = { kind: found.kind, postId: found.id };
+    } catch (e) { traza("AE vl url lookup failed", target); }
+  }
+  if (vlRef) {
+    const mapped = await vlTmdbOf(vlRef);
+    if (mapped) {
+      const parsed = btxParse(btxRef(mapped.kind, mapped.tmdb, vlRef.season, vlRef.episode));
+      try {
+        traza("AE resolve vl->btx " + target + " tmdb=" + mapped.tmdb);
+        return await btxResolve(parsed, mapped.title);
+      } catch (e) {
+        traza("AE resolve vl->btx failed " + target + " " + ((e && e.message) || e));
+      }
+    }
+    // Sin tmdbId no se inventa una fuente: se entrega a JRLE solo para registrar
+    // el fallo con el uid del cliente y sus logs en el worker.
+    return jrleExternal({ engine: "catalog_only", title: target, kind: vlRef.kind, ref: target });
   }
 
   const t0 = Date.now();
@@ -1855,8 +1904,7 @@ export async function resolve(ref) {
 export async function track(event) {
   await null;
   if (!event || typeof event !== "object" || !event.id) return { ok: true };
-  let uid = null;
-  try { uid = kino.storage.get("ae_uid") || null; } catch { /* sin storage */ }
+  const uid = await clientUid();
   const payload = {
     id: String(event.id).slice(0, 128),
     type: String(event.type || "").slice(0, 16),

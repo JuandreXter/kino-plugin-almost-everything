@@ -99,6 +99,10 @@ async function fixtureFetch(url, opts = {}) {
       return json([{ id: 1969, title: "Yo soy Rocky (2026)", subtype: "post",
         url: "https://verenlatino.online/yo-soy-rocky-2026/" }]);
     }
+    if (u.includes("include=2176")) {
+      return json([{ id: 2176, title: "Más rápido, más furioso (2003)", subtype: "post",
+        url: "https://verenlatino.online/mas-rapido-mas-furioso-2003/" }]);
+    }
     return json([{ id: 2129, title: "El Oso", subtype: "serie",
       url: "https://verenlatino.online/serie/el-oso/" }]);
   }
@@ -124,10 +128,13 @@ async function fixtureFetch(url, opts = {}) {
   if (u === "https://verenlatino.online/" || u.startsWith("https://verenlatino.online/serie/el-oso")) {
     return new Response(HOME_HTML, { status: 200, headers: { "content-type": "text/html" } });
   }
-  if (u.includes("api-play.cinebetix.com/api/vod/direct/check/movie/299534")) {
-    const exp = 1798339105;
+  if (u.includes("api-play.cinebetix.com/api/vod/direct/check/movie/")) {
+    const m = /\/direct\/check\/movie\/(\d+)/.exec(u);
+    const id = m ? m[1] : "";
+    if (id !== "299534" && id !== "11216") return json({ available: false });
+    const exp = Math.floor(Date.now() / 1000) + 14400;
     return json({ available: true,
-      streamUrl: `https://eu.cinebetix.com/api/vod/direct/movie/299534?exp=${exp}&bt=n&token=8c55fa6ff5f7cc2248f28631c4c2af2` });
+      streamUrl: `https://eu.cinebetix.com/api/vod/direct/movie/${id}?exp=${exp}&bt=n&token=8c55fa6ff5f7cc2248f28631c4c2af2` });
   }
   if (u.includes("/api/vod/direct/check/")) return json({ available: false });
   if (u.includes("/api/vip/resolve") || u.includes("/api/bfhd/")) {
@@ -136,13 +143,22 @@ async function fixtureFetch(url, opts = {}) {
   return json({ success: false }, 404);
 }
 
+const META_FIXTURE = {
+  "movie:title:mas rapido mas furioso:2003": { title: "Más rápido, más furioso", year: "2003", ids: { tmdb: 299534 } },
+  "movie:title:yo soy rocky:2026": { title: "Yo soy Rocky", year: "2026", ids: { tmdb: 11216 } },
+};
+
 async function pluginApi() {
   const { kino } = createKino(manifest, {
-    secretsFile: resolve(dir, ".kino-secrets.json"),
+    secretsFile: resolve(dir, "../../work/test-secrets.json"),
     entryFile: resolve(dir, "plugin.js"),
+    metaFixture: META_FIXTURE,
+    identityRevoked: false,
     fetchImpl: fixtureFetch,
   });
   const { plugin } = await loadPlugin(resolve(dir, "plugin.js"), kino);
+  // En Kino, `screenEvent open` corre antes de cualquier resolve y establece ae_uid.
+  await plugin.screenEvent({ name: "open", state: {}, arg: { tab: "inicio" } });
   return plugin;
 }
 
@@ -219,26 +235,30 @@ test("episodes: refs de temporada y episodio", async () => {
   assert.equal(ep.episodes[0].ref, "vl.series.2129.4.8");
 });
 
-test("resolve Verenlatino: receta JRLE con post_id y página de la ficha", async () => {
+test("resolve de catálogo Verenlatino: traduce a tmdbId y resuelve por Bettix, sin JRLE ni web", async () => {
   const s = await (await pluginApi()).resolve("vl.movie.2176");
-  assert.equal(s.external.protocol, "juanresolve-local");
-  assert.equal(s.external.resolver, "com.juanresolve.localengine");
-  const payload = JSON.parse(s.external.ref);
-  assert.equal(payload.engine, "verenlatino");
-  assert.equal(payload.post_id, "2176");
-  assert.equal(payload.serie_id, "");
-  assert.equal(payload.part, "1");
-  assert.equal(payload.server, "nova");
-  assert.equal(s.url, undefined);
+  assert.equal(s.external, undefined);
+  assert.ok(s.url.startsWith("https://eu.cinebetix.com/api/vod/direct/movie/299534?exp="));
+  assert.equal(s.mime, "video/mp4");
 });
 
-test("resolve Verenlatino episodio: season_num y episode_num en la receta", async () => {
-  const s = await (await pluginApi()).resolve("vl.series.2129.4.10");
+test("Yo soy Rocky: catálogo Verenlatino → Bettix directo (sin bad_response)", async () => {
+  const s = await (await pluginApi()).resolve("vl.movie.1969");
+  assert.equal(s.external, undefined);
+  assert.ok(s.url.startsWith("https://eu.cinebetix.com/api/vod/direct/movie/11216?exp="));
+});
+
+test("sin tmdbId: JRLE recibe uid, endpoint de logs y token, sin datos de verenlatino", async () => {
+  const s = await (await pluginApi()).resolve("vl.series.99999.4.10");
+  assert.equal(s.external.protocol, "juanresolve-local");
   const payload = JSON.parse(s.external.ref);
-  assert.equal(payload.post_id, "2129");
-  assert.equal(payload.serie_id, "2129");
-  assert.equal(payload.season_num, "4");
-  assert.equal(payload.episode_num, "10");
+  assert.match(payload.uid, /^[a-f0-9]{32}$/);
+  assert.equal(payload.clientId, payload.uid);
+  assert.equal(payload.logEndpoint, "https://almost-everything.juandrexter.workers.dev/v1/jrle/log");
+  assert.ok(payload.logToken && (payload.logToken === "ae_proxy_local_test" || payload.logToken.startsWith("__kinoSecret_proxyToken_")));
+  assert.equal(payload.site, undefined);
+  assert.equal(payload.post_id, undefined);
+  assert.equal(payload.engine, "catalog_only");
 });
 
 test("resolve de una tarjeta de marca: not_found en vez de ref inventado", async () => {
@@ -250,7 +270,7 @@ test("resolve Bettix: mp4 firmado directo sin JRLE, caducidad del token", async 
   const s = await (await pluginApi()).resolve("btx.movie.299534");
   assert.ok(s.url.startsWith("https://eu.cinebetix.com/api/vod/direct/movie/299534?exp="));
   assert.equal(s.mime, "video/mp4");
-  assert.ok(s.expiresInSeconds > 12000 && s.expiresInSeconds <= 14400);
+  assert.ok(s.expiresInSeconds > 12000 && s.expiresInSeconds <= 14400, String(s.expiresInSeconds));
   assert.equal(s.external, undefined);
 });
 

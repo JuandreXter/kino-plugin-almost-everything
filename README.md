@@ -11,11 +11,23 @@ El plugin habla con tres cosas, y solo esas:
 - `verenlatino.online` (catálogo, buscador y portada por su REST pública y su `admin-ajax`, sin sesión),
 - `api-play.cinebetix.com` y compañía (resolución directa de BettixPlay, refs `btx.*`).
 
-## Refres
+## Refres y reproducción
 
-- `vl.movie.<postId>` / `vl.series.<postId>` — ficha de verenlatino; la reproduce JuanResolve.
+`verenlatino.online` es **solo catálogo**. Sus refs se traducen por título a `tmdbId`
+(`kino.meta` → Bettix `details-extra`) y se resuelven con Bettix u otras fuentes
+directas, sin mandar `post_id` ni URLs de la web a JuanResolve:
+
+- `vl.movie.<postId>` / `vl.series.<postId>` — ficha del catálogo; reproduce Bettix.
 - `vl.series.<postId>.<temporada>.<episodio>` — episodio concreto.
-- `btx.movie.<tmdbId>` / `btx.series.<tmdbId>` — BettixPlay; la reproduce el propio plugin (mp4 firmado).
+- `btx.movie.<tmdbId>` / `btx.series.<tmdbId>` — BettixPlay; mp4 firmado directo.
+- `vl.marca.<marca>` / `vl.discover.<colección>` — fila navegable (`browse`), no reproductor.
+
+Cuando ninguna fuente directa puede resolver, el plugin entrega el hand-off a
+JuanResolve Local Engine (`externalResolve`) con el identificador estable del
+cliente (`ae_uid`, de `kino.identity`) y el token sellado del worker
+(`kino.secret("proxyToken")`). JRLE reporta `start`, `progress`, `vip_mint`,
+`extract`, `result` y `error` a `POST /v1/jrle/log`, que el worker guarda en KV
+y expone en el panel (`/dashboard`), en `/v1/stats` y en `/v1/usage?uid=<id>`.
 
 ## Inicio = portada de verenlatino.online
 

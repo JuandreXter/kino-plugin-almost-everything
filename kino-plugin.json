@@ -1,7 +1,7 @@
 {
   "id": "almost-everything",
   "name": "Almost Everything",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "apiVersion": 38,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -34,8 +34,8 @@
   "externalResolver": {
     "package": "com.juanresolve.localengine",
     "apk": {
-      "url": "https://github.com/JuandreXter/kino-plugin-lat-add/releases/download/engine-v1.0.32/JuanResolveLocalEngine.apk",
-      "sha256": "d5bd6b79b9b5274192e6701fc69a98368dc87f4ac4c34fbf781630aaf7fa5fcc",
+      "url": "https://github.com/JuandreXter/kino-plugin-lat-add/releases/download/engine-v1.0.33/JuanResolveLocalEngine.apk",
+      "sha256": "f14bc90964e62e4a0fa14d353e4f8cdcc3aa602cec9b3bbf213c48abd7d3b1e8",
       "label": "JuanResolve Local Engine"
     }
   },

@@ -28,3 +28,13 @@ portada y por id con el catálogo completo. El resto de filas las sirve el worke
 
 El buscador en vivo del sitio (`admin-ajax`, `action=loopflix_live_search`) devuelve las fichas con
 carátula, año y nota; si falla, cae al índice de `wp/v2/search`, que siempre trae id y título.
+
+## Pruebas
+
+```bash
+node sdk/validate.mjs .
+node --test test/plugin.test.mjs
+```
+
+Los diez tests corren offline con fixtures de `verenlatino.online` y `api-play.cinebetix.com`, sin
+el secreto sellado del worker.

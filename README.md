@@ -22,12 +22,18 @@ directas, sin mandar `post_id` ni URLs de la web a JuanResolve:
 - `btx.movie.<tmdbId>` / `btx.series.<tmdbId>` — BettixPlay; mp4 firmado directo.
 - `vl.marca.<marca>` / `vl.discover.<colección>` — fila navegable (`browse`), no reproductor.
 
-Cuando ninguna fuente directa puede resolver, el plugin entrega el hand-off a
-JuanResolve Local Engine (`externalResolve`) con el identificador estable del
-cliente (`ae_uid`, de `kino.identity`) y el token sellado del worker
-(`kino.secret("proxyToken")`). JRLE reporta `start`, `progress`, `vip_mint`,
-`extract`, `result` y `error` a `POST /v1/jrle/log`, que el worker guarda en KV
-y expone en el panel (`/dashboard`), en `/v1/stats` y en `/v1/usage?uid=<id>`.
+`direct/check` firma una URL para cualquier `tmdbId`, incluso títulos sin archivo:
+antes de devolverla se hace un `Range: bytes=0-1023` al CDN y se descarta si no
+entrega bytes, para no mandar al reproductor una URL muerta.
+
+**Sin JRLE y sin `tracking`.** El plugin no declara `externalResolve` ni
+`tracking`: Kino no recibe eventos de visionado de lo que la persona ve (ni de
+otros plugins). Solo cuando Kino pide reproducir un título de este plugin,
+`resolve()` envía **un log de intento** a `POST /v1/resolve/log` con el uid
+estable del cliente (`ae_uid`, de `kino.identity`), el título, año, `tmdbId`,
+resultado (`ok`/`error`), código y milisegundos, autenticado con
+`kino.secret("proxyToken")`. El worker lo guarda en `ae:resolve_logs` y lo
+muestra en `/dashboard`, `/v1/stats` y `/v1/usage?uid=<id>`.
 
 ## Inicio = portada de verenlatino.online
 

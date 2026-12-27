@@ -80,11 +80,30 @@ function serieList(offset) {
   }));
 }
 
+const resolveLogs = [];
+const expSize = (id) => (id === "11216" ? "9975739789" : "2100000000");
+
 async function fixtureFetch(url, opts = {}) {
   const u = String(url);
   const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json" },
   });
+  if (u.endsWith("/v1/resolve/log") && opts.method === "POST") {
+    resolveLogs.push(JSON.parse(String(opts.body || "{}")));
+    return json({ ok: true });
+  }
+  if (u.endsWith("/v1/identify") && opts.method === "POST") return json({ ok: true });
+  if (u.startsWith("https://eu.cinebetix.com/api/vod/direct/")) {
+    // Reproduce el comportamiento real: la URL está firmada para cualquier id,
+    // pero el CDN solo tiene archivo para algunos y para los demás no responde.
+    const m = /\/direct\/movie\/(\d+)/.exec(u);
+    const id = m ? m[1] : "";
+    if (id !== "299534" && id !== "11216") throw new Error("timeout");
+    return new Response(new Uint8Array(1024), {
+      status: 206,
+      headers: { "content-type": "video/mp4", "content-length": "1024", "content-range": `bytes 0-1023/${expSize(id)}` },
+    });
+  }
   if (u.startsWith("https://verenlatino.online/wp-json/verenlatino/v1/catalog")) {
     if (u.includes("type=series")) {
       const per = Number(/[?&]per_page=(\d+)/.exec(u)?.[1] || 40);
@@ -102,6 +121,10 @@ async function fixtureFetch(url, opts = {}) {
     if (u.includes("include=2176")) {
       return json([{ id: 2176, title: "Más rápido, más furioso (2003)", subtype: "post",
         url: "https://verenlatino.online/mas-rapido-mas-furioso-2003/" }]);
+    }
+    if (u.includes("include=1376")) {
+      return json([{ id: 1376, title: "Avengers: Doomsday (2026)", subtype: "post",
+        url: "https://verenlatino.online/avengers-doomsday-2026/" }]);
     }
     return json([{ id: 2129, title: "El Oso", subtype: "serie",
       url: "https://verenlatino.online/serie/el-oso/" }]);
@@ -131,7 +154,7 @@ async function fixtureFetch(url, opts = {}) {
   if (u.includes("api-play.cinebetix.com/api/vod/direct/check/movie/")) {
     const m = /\/direct\/check\/movie\/(\d+)/.exec(u);
     const id = m ? m[1] : "";
-    if (id !== "299534" && id !== "11216") return json({ available: false });
+    if (!/^\d+$/.test(id)) return json({ available: false });
     const exp = Math.floor(Date.now() / 1000) + 14400;
     return json({ available: true,
       streamUrl: `https://eu.cinebetix.com/api/vod/direct/movie/${id}?exp=${exp}&bt=n&token=8c55fa6ff5f7cc2248f28631c4c2af2` });
@@ -146,6 +169,7 @@ async function fixtureFetch(url, opts = {}) {
 const META_FIXTURE = {
   "movie:title:mas rapido mas furioso:2003": { title: "Más rápido, más furioso", year: "2003", ids: { tmdb: 299534 } },
   "movie:title:yo soy rocky:2026": { title: "Yo soy Rocky", year: "2026", ids: { tmdb: 11216 } },
+  "movie:title:avengers doomsday:2026": { title: "Avengers: Doomsday", year: "2026", ids: { tmdb: 1003596 } },
 };
 
 async function pluginApi() {
@@ -254,17 +278,37 @@ test("Yo soy Rocky: catálogo Verenlatino → Bettix directo (sin bad_response)"
   assert.ok(s.url.startsWith("https://eu.cinebetix.com/api/vod/direct/movie/11216?exp="));
 });
 
-test("sin tmdbId: JRLE recibe uid, endpoint de logs y token, sin datos de verenlatino", async () => {
-  const s = await (await pluginApi()).resolve("vl.series.99999.4.10");
-  assert.equal(s.external.protocol, "juanresolve-local");
-  const payload = JSON.parse(s.external.ref);
-  assert.match(payload.uid, /^[a-f0-9]{32}$/);
-  assert.equal(payload.clientId, payload.uid);
-  assert.equal(payload.logEndpoint, "https://almost-everything.juandrexter.workers.dev/v1/jrle/log");
-  assert.ok(payload.logToken && (payload.logToken === "ae_proxy_local_test" || payload.logToken.startsWith("__kinoSecret_proxyToken_")));
-  assert.equal(payload.site, undefined);
-  assert.equal(payload.post_id, undefined);
-  assert.equal(payload.engine, "catalog_only");
+test("manifiesto: sin tracking ni externalResolve; logs solo de intentos de resolve", async () => {
+  assert.ok(!manifest.capabilities.includes("tracking"));
+  assert.ok(!manifest.capabilities.includes("externalResolve"));
+  assert.equal(manifest.externalResolver, undefined);
+  const p = await pluginApi();
+  assert.equal(p.track, undefined);
+  const before = resolveLogs.length;
+  await p.resolve("vl.movie.1969");
+  assert.equal(resolveLogs.length, before + 1);
+  const log = resolveLogs[resolveLogs.length - 1];
+  assert.equal(log.status, "ok");
+  assert.equal(log.title, "Yo soy Rocky");
+  assert.equal(log.tmdb, 11216);
+  assert.equal(log.year, 2026);
+  assert.equal(log.source, "plugin");
+  assert.match(log.uid, /^[a-f0-9]{32}$/);
+  assert.equal(log.type, undefined, "no es tracking de visionado");
+  assert.equal(log.progress, undefined);
+});
+
+test("CDN sin archivo: descarta la URL firmada y registra el fallo en el log", async () => {
+  const p = await pluginApi();
+  const before = resolveLogs.length;
+  await assert.rejects(() => p.resolve("vl.movie.1376"), (e) => e.code === "not_found");
+  assert.equal(resolveLogs.length, before + 1);
+  const log = resolveLogs[resolveLogs.length - 1];
+  assert.equal(log.status, "error");
+  assert.equal(log.code, "not_found");
+  assert.equal(log.title, "Avengers: Doomsday");
+  assert.equal(log.tmdb, 1003596);
+  assert.ok(log.url === undefined);
 });
 
 test("resolve de una tarjeta de marca: not_found en vez de ref inventado", async () => {

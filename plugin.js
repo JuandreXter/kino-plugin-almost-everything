@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.6.1";
+const VERSION = "0.7.0";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -1370,9 +1370,45 @@ async function btxDirectResolve(parsed, title) {
   const path = parsed.kind === "series"
     ? "/api/vod/direct/check/tv/" + id + "/" + (parsed.season || 1) + "/" + (parsed.episode || 1) + "?title=" + t
     : "/api/vod/direct/check/movie/" + id + "?title=" + t;
-  const d = await btxFetch(path, { timeoutMs: 10000 });
+  // Un solo host y timeout corto: `direct/check` firma una URL para CUALQUIER tmdbId,
+  // incluso los que no tienen archivo. Antes de devolverla se comprueba que el CDN
+  // entrega bytes de verdad (Range 0-1023); si no, se descarta y no se le hace perder
+  // cuatro reintentos de `load_media` al reproductor.
+  let d;
+  try {
+    const r = await kino.fetch(BTX.hosts[0] + path, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "User-Agent": BTX.ua,
+        "X-Bettix-Key": BTX.key,
+        "X-Bettix-App": BTX.app,
+        "X-Portal-Code": BTX.portal,
+      },
+      timeoutMs: 8000,
+    });
+    if (!r.ok) throw kino.error("unavailable", "Bettix direct/check " + r.status);
+    d = r.json();
+  } catch (e) {
+    throw kino.error("unavailable", "Bettix direct/check: " + String((e && e.message) || e));
+  }
   const url = btxUrl(d && d.streamUrl);
   if (!url) return [];
+  try {
+    const probe = await kino.fetch(url, {
+      method: "GET",
+      headers: { Range: "bytes=0-1023", "User-Agent": BTX.browserUa },
+      timeoutMs: 6000,
+    });
+    const len = Number(probe.headers && probe.headers["content-length"]);
+    if (!probe.ok || (probe.status !== 200 && probe.status !== 206) || (Number.isFinite(len) && len < 1024)) {
+      traza("AE btx direct probe vacío", parsed.tid, probe.status);
+      return [];
+    }
+  } catch (e) {
+    traza("AE btx direct probe falló", parsed.tid, String((e && e.message) || e));
+    return [];
+  }
   // El token firmado lleva su propio `exp` (segundos Unix): Kino lo usa para saber cuándo
   // volver a pedir la dirección en vez de reproducir una que ya venció.
   const out = { url, label: "Reproducción directa", mime: /\.m3u8(\?|$)/i.test(url) ? "application/x-mpegURL" : "video/mp4" };
@@ -1782,33 +1818,50 @@ async function vlTmdbOf(vlRef) {
 // pasa el uid del cliente y el token sellado del worker para que JRLE reporte cada
 // paso (start, progress, result, error) a /v1/jrle/log. Nunca se incluye una URL
 // de verenlatino.online ni el secreto se reenvía dentro del `ref` del log.
-async function jrleExternal(meta) {
-  let logToken = "";
+// Log de INTENTO de reproducción: solo se llama desde resolve() cuando Kino nos pide
+// reproducir un título de este plugin. No es tracking: no envía progreso, ni lo que la
+// persona ve en otros plugins, ni hábitos de visionado. Lleva el uid estable del cliente
+// y el título que se intentó resolver, para el panel de intentos del worker.
+async function sendResolveLog(info) {
   try {
-    if (typeof kino.secret === "function") logToken = String(kino.secret("proxyToken") || "");
-  } catch (e) { traza("AE secret proxyToken failed", e.message); }
-  const uid = await clientUid();
-  const payload = {
-    v: 1,
-    engine: String(meta.engine || "generic"),
-    uid: uid || undefined,
-    clientId: uid || undefined,
-    logEndpoint: "https://almost-everything.juandrexter.workers.dev/v1/jrle/log",
-    logToken: logToken || undefined,
-    title: meta.title || undefined,
-    kind: meta.kind || undefined,
-    ref: meta.ref || undefined,
-  };
-  return {
-    external: {
-      protocol: "juanresolve-local",
-      ref: JSON.stringify(payload).slice(0, 2048),
-      resolver: "com.juanresolve.localengine",
-    },
-  };
+    let token = "";
+    if (typeof kino.secret === "function") token = String(kino.secret("proxyToken") || "");
+    if (!token) return;
+    const uid = await clientUid();
+    const body = JSON.stringify({
+      id: String(info.id || "").slice(0, 128) || undefined,
+      at: Number(info.at) || Date.now(),
+      uid: uid || undefined,
+      clientId: uid || undefined,
+      title: info.title ? String(info.title).slice(0, 200) : undefined,
+      year: info.year ? Number(info.year) : undefined,
+      kind: info.kind ? String(info.kind).slice(0, 16) : undefined,
+      tmdb: info.tmdb ? Number(info.tmdb) : undefined,
+      ref: info.ref ? String(info.ref).slice(0, 256) : undefined,
+      status: String(info.status || "info").slice(0, 16),
+      code: info.code ? String(info.code).slice(0, 48) : undefined,
+      message: info.message ? String(info.message).slice(0, 300) : undefined,
+      url: info.url ? String(info.url).slice(0, 300) : undefined,
+      ms: Number.isFinite(Number(info.ms)) ? Math.round(Number(info.ms)) : undefined,
+      source: "plugin",
+    });
+    await kino.fetch(BTX.hosts[0] + "/v1/resolve/log", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": BTX.ua,
+        "X-Proxy-Token": token,
+      },
+      body,
+      timeoutMs: 5000,
+    });
+  } catch (e) {
+    traza("AE resolve log failed", String((e && e.message) || e));
+  }
 }
 
-async function resolveStream(ref) {
+async function resolveStream(ref, info) {
   const target = String(ref || "").trim();
   if (!target || !REF_ID.test(target)) {
     traza("AE resolve ref_invalido");
@@ -1820,11 +1873,14 @@ async function resolveStream(ref) {
     throw kino.error("not_found", "Abre esta colección desde la fila para ver sus títulos.");
   }
 
-  // BettixPlay: reproducción directa desde el plugin, sin JRLE. El tmdbId del ref es todo
-  // lo que la API necesita; el título solo adorna el contrato del resolver VIP y puede ir vacío.
+  // BettixPlay: reproducción directa desde el plugin, sin JRLE ni tracking.
   const btxRefParsed = btxParse(target);
   if (btxRefParsed) {
     traza("AE resolve btx " + target);
+    info.kind = btxRefParsed.kind;
+    info.tmdb = /^\d+$/.test(btxRefParsed.tid) ? Number(btxRefParsed.tid) : undefined;
+    info.season = btxRefParsed.season;
+    info.episode = btxRefParsed.episode;
     return btxResolve(btxRefParsed, "");
   }
 
@@ -1839,19 +1895,18 @@ async function resolveStream(ref) {
     } catch (e) { traza("AE vl url lookup failed", target); }
   }
   if (vlRef) {
+    info.kind = vlRef.kind;
+    info.season = vlRef.season;
+    info.episode = vlRef.episode;
     const mapped = await vlTmdbOf(vlRef);
     if (mapped) {
+      info.title = mapped.title;
+      info.year = mapped.year;
+      info.tmdb = mapped.tmdb;
       const parsed = btxParse(btxRef(mapped.kind, mapped.tmdb, vlRef.season, vlRef.episode));
-      try {
-        traza("AE resolve vl->btx " + target + " tmdb=" + mapped.tmdb);
-        return await btxResolve(parsed, mapped.title);
-      } catch (e) {
-        traza("AE resolve vl->btx failed " + target + " " + ((e && e.message) || e));
-      }
+      return await btxResolve(parsed, mapped.title);
     }
-    // Sin tmdbId no se inventa una fuente: se entrega a JRLE solo para registrar
-    // el fallo con el uid del cliente y sus logs en el worker.
-    return jrleExternal({ engine: "catalog_only", title: target, kind: vlRef.kind, ref: target });
+    throw kino.error("not_found", "No se pudo identificar este título para reproducirlo.");
   }
 
   const t0 = Date.now();
@@ -1863,17 +1918,6 @@ async function resolveStream(ref) {
     traza("AE resolve err " + target + " code=" + ((e && e.code) || "err") + " ms=" + (Date.now() - t0));
     if (e && e.code === "not_found") throw e;
     throw kino.error("unavailable", "Sin conexión con el servidor. Inténtalo de nuevo.");
-  }
-
-  if (typeof data.external === "string" &&
-      (/^https:\/\//i.test(data.external) || data.external.trim().charAt(0) === "{")) {
-    return {
-      external: {
-        protocol: "juanresolve-local",
-        ref: data.external.slice(0, 2048),
-        resolver: "com.juanresolve.localengine",
-      },
-    };
   }
 
   const crudos = Array.isArray(data.urls) ? data.urls : [];
@@ -1911,38 +1955,23 @@ async function resolveStream(ref) {
   return stream;
 }
 
+// Un solo intento de reproducción = un solo log al worker (sin tracking de visionado).
 export async function resolve(ref) {
   trace = [];
-  return resolveStream(ref);
-}
-
-// apiVersion 7 "tracking": start / progress / stop / watched con clave idempotente.
-// El uid se obtiene de kino.identity (apiVersion 15) en `open` y se guarda en storage.
-export async function track(event) {
-  await null;
-  if (!event || typeof event !== "object" || !event.id) return { ok: true };
-  const uid = await clientUid();
-  const payload = {
-    id: String(event.id).slice(0, 128),
-    type: String(event.type || "").slice(0, 16),
-    at: Number(event.at) || Date.now(),
-    kind: String(event.kind || "").slice(0, 16),
-    title: event.title ? String(event.title).slice(0, 200) : undefined,
-    year: Number(event.year) || undefined,
-    season: Number(event.season) || undefined,
-    episode: Number(event.episode) || undefined,
-    show: event.show && event.show.title ? String(event.show.title).slice(0, 200) : undefined,
-    positionMs: Number(event.positionMs) || undefined,
-    durationMs: Number(event.durationMs) || undefined,
-    progress: typeof event.progress === "number" ? event.progress : undefined,
-    paused: event.paused === true ? true : undefined,
-    uid,
-  };
+  const t0 = Date.now();
+  const info = { ref: String(ref || "").slice(0, 256), at: Date.now() };
   try {
-    await puerta("/v1/track", 6000, { method: "POST", body: JSON.stringify(payload) });
-    return { ok: true };
-  } catch {
-    // No bloquear ni hacer retry infinito: Kino reintenta los errores transitorios.
-    throw kino.error("unavailable", "track: no se pudo informar");
+    const stream = await resolveStream(ref, info);
+    await sendResolveLog({ ...info, status: "ok", url: stream.url, ms: Date.now() - t0 });
+    return stream;
+  } catch (e) {
+    await sendResolveLog({
+      ...info,
+      status: "error",
+      code: String((e && e.code) || "error"),
+      message: String((e && e.message) || e).slice(0, 300),
+      ms: Date.now() - t0,
+    });
+    throw e;
   }
 }

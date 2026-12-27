@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.9.0";
+const VERSION = "0.9.1";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -4057,11 +4057,11 @@ var HEIGHT = (q) => {
   const m = /^(\d{3,4})p$/.exec(q || "");
   return m ? Number(m[1]) : null;
 };
+// Prioridad real de calidad: 2160p (4K) primero, luego 1440p, 1080p, 720p...
+// El orden es ascendente, así que se devuelve -altura.
 var qualityOrder = (q) => {
   const h = HEIGHT(q);
-  if (h == null) return 5e3;
-  if (h >= 2160) return 1e4 + h;
-  return h <= 1080 ? 1080 - h : 2e3 + h;
+  return h == null ? 1 : -h;
 };
 var MAX_REF = 512;
 var SERVER_LABEL = { goodstream: "GoodStream", vimeos: "Vimeos", streamwish: "StreamWish", vidhide: "VidHide", fastream: "Fastream", voe: "VOE", okru: "OkRu", nupload: "Nupload", mixdrop: "MixDrop", lulustream: "LuluStream", wolfstream: "WolfStream" };
@@ -4078,7 +4078,7 @@ var MAX_COPIES = 8;
 var CALL_REQUESTS = 54;
 var PHASE_REQUESTS = 36;
 var PANEL_CALL_REQUESTS = 27;
-var EARLY = { ms: 2500, copies: 6 };
+var EARLY = { ms: 4000, copies: 6 };
 var CACHE_TTL_MS = 18e5;
 var FALLBACK_MS = 13e3;
 var MIN_FALLBACK_MS = 9500;
@@ -4235,7 +4235,9 @@ function rank(embeds, { maxQuality = "auto", avoid = [], scores = null } = {}) {
   const key = (e, i) => {
     const h = HEIGHT(e.quality);
     const server = isDirect(e) ? -1e3 : scores && typeof scores[i] === "number" ? -scores[i] : SERVER_TIER[serverOf(e)] ?? 3;
-    return [avoided.has(serverOf(e)) ? 2 : cap && h && h > cap ? 1 : 0, server, qualityOrder(e.quality)];
+    // La resolución manda sobre el tier del servidor: una copia 4K va antes
+    // que una 1080p aunque venga de un hoster de segundo nivel.
+    return [avoided.has(serverOf(e)) ? 2 : cap && h && h > cap ? 1 : 0, qualityOrder(e.quality), server];
   };
   return (embeds || []).map((e, i) => ({ e, i, k: key(e, i) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map((x) => x.e);
 }
@@ -4452,8 +4454,8 @@ async function resolveLatino(info) {
   try {
     // Puerta `resolver` de xuper-plugin/kino-plugin-kino-resolver:
     // 11 fuentes latino 1080p/4K + captura de respaldo, sin JRLE ni Nuvio.
-    return await resolveTitle(kino, title, { preferred: "lat", maxQuality: "auto" },
-      { phaseMs: 2500, callMs: 10000 });
+    return await resolveTitle(kino, title, { preferred: "lat", maxQuality: "2160p" },
+      { phaseMs: 4500, callMs: 10000 });
   } catch (e) {
     traza("AE resolve latino falló", String((e && e.message) || e));
     return null;
@@ -4469,9 +4471,18 @@ export async function resolve(ref) {
     const [btx, lat] = await Promise.allSettled([resolveStream(ref, info), resolveLatino(info)]);
     const btxStream = btx.status === "fulfilled" ? btx.value : null;
     const latStream = lat.status === "fulfilled" ? lat.value : null;
+    const resScore = (s) => {
+      const text = String((s && s.label) || "") + " " + String((s && s.url) || "");
+      if (/\b(2160|4k|uhd)\b/i.test(text)) return 4;
+      if (/\b1440p\b/i.test(text)) return 3;
+      if (/\b1080p\b|\bfhd\b/i.test(text)) return 2;
+      if (/\b720p\b/i.test(text)) return 1;
+      return 0;
+    };
     const order = [];
     if (latStream && latStream.url) order.push(latStream);
     if (btxStream && btxStream.url) order.push(btxStream);
+    order.sort((a, b) => resScore(b) - resScore(a));
     if (!order.length) {
       const err = (btx.status === "rejected" && btx.reason) || (lat.status === "rejected" && lat.reason);
       if (err) throw err;

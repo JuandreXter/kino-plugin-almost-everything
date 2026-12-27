@@ -278,6 +278,22 @@ test("Yo soy Rocky: catálogo Verenlatino → Bettix directo (sin bad_response)"
   assert.ok(s.url.startsWith("https://eu.cinebetix.com/api/vod/direct/movie/11216?exp="));
 });
 
+test("ranking: 4K latino va antes que 1080p aunque el servidor sea de menor tier", async () => {
+  const vm = await import("node:vm");
+  const src = readFileSync(resolve(dir, "plugin.js"), "utf8").replace(/^export /gm, "");
+  const ctx = { kino: {}, console };
+  vm.runInNewContext(src + "\nthis.__rank = rank; this.__q = qualityOrder;", ctx);
+  assert.ok(ctx.__q("2160p") < ctx.__q("1440p"));
+  assert.ok(ctx.__q("1440p") < ctx.__q("1080p"));
+  assert.ok(ctx.__q("1080p") < ctx.__q("720p"));
+  const ranked = ctx.__rank([
+    { source: "lamovie", lang: "lat", server: "voe", quality: "1080p", embedUrl: "https://voe.sx/e/1080" },
+    { source: "hackstore", lang: "lat", server: "streamwish", quality: "2160p", embedUrl: "https://streamwish.to/e/4k" },
+  ], { maxQuality: "2160p" });
+  assert.equal(ranked[0].quality, "2160p");
+  assert.equal(ranked[1].quality, "1080p");
+});
+
 test("manifiesto: sin tracking ni externalResolve; logs solo de intentos de resolve", async () => {
   assert.ok(!manifest.capabilities.includes("tracking"));
   assert.ok(!manifest.capabilities.includes("externalResolve"));

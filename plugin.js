@@ -31,7 +31,8 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.9.1";
+const VERSION = "0.9.2";
+try { kino.log("AE version", VERSION); } catch { /* sin kino al cargar */ }
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -459,6 +460,7 @@ function latBody(s, active, insets) {
 
 export async function screen(ctx) {
   await null;
+  try { kino.log("AE version", VERSION); } catch {}
   const s = (ctx && ctx.state) || {};
 
   const tv = !!ctx && ctx.device === "tv";
@@ -551,6 +553,7 @@ export async function screenEvent(ev) {
   }
 
   if (name === "open") {
+    try { kino.log("AE version", VERSION); } catch {}
     // Kino 1.1.0 vincula Telegram a demanda y recarga la pantalla; la identidad es un
     // seudónimo estable por plugin, no un usuario opcional del panel.
     try {
@@ -1313,6 +1316,8 @@ function btxUrl(value) {
 }
 
 // --- Resolución directa Bettix (nunca usa external) ---------------------------
+let btxProbeFailed = false;
+
 async function btxDirectResolve(parsed, title) {
   const id = encodeURIComponent(parsed.tid);
   const t = encodeURIComponent(String(title || "").slice(0, 120));
@@ -1347,7 +1352,7 @@ async function btxDirectResolve(parsed, title) {
     const probe = await kino.fetch(url, {
       method: "GET",
       headers: { Range: "bytes=0-1023", "User-Agent": BTX.browserUa },
-      timeoutMs: 4000,
+      timeoutMs: 3000,
     });
     const len = Number(probe.headers && probe.headers["content-length"]);
     if (!probe.ok || (probe.status !== 200 && probe.status !== 206) || (Number.isFinite(len) && len < 1024)) {
@@ -1355,7 +1360,8 @@ async function btxDirectResolve(parsed, title) {
       return [];
     }
   } catch (e) {
-    traza("AE btx direct probe falló", parsed.tid, String((e && e.message) || e));
+    btxProbeFailed = true;
+    traza("AE btx direct probe timeout", parsed.tid, String((e && e.message) || e));
     return [];
   }
   // El token firmado lleva su propio `exp` (segundos Unix): Kino lo usa para saber cuándo
@@ -1394,7 +1400,9 @@ async function btxResolve(parsed, title) {
       }
     }
   }
-  if (!all.length) throw kino.error("not_found", "Bettix no tiene este título disponible.");
+  // Un sondeo lento del CDN NO aborta el resolve: las fuentes latino siguen
+  // corriendo en paralelo y pueden tener una copia 4K/1080p del mismo título.
+  if (!all.length) return null;
   const stream = { ...all[0] };
   if (all.length > 1) stream.alternatives = all.slice(1, 9);
   return stream;
@@ -4078,7 +4086,7 @@ var MAX_COPIES = 8;
 var CALL_REQUESTS = 54;
 var PHASE_REQUESTS = 36;
 var PANEL_CALL_REQUESTS = 27;
-var EARLY = { ms: 4000, copies: 6 };
+var EARLY = { ms: 6000, copies: 6 };
 var CACHE_TTL_MS = 18e5;
 var FALLBACK_MS = 13e3;
 var MIN_FALLBACK_MS = 9500;
@@ -4455,7 +4463,7 @@ async function resolveLatino(info) {
     // Puerta `resolver` de xuper-plugin/kino-plugin-kino-resolver:
     // 11 fuentes latino 1080p/4K + captura de respaldo, sin JRLE ni Nuvio.
     return await resolveTitle(kino, title, { preferred: "lat", maxQuality: "2160p" },
-      { phaseMs: 4500, callMs: 10000 });
+      { phaseMs: 7000, callMs: 18000 });
   } catch (e) {
     traza("AE resolve latino falló", String((e && e.message) || e));
     return null;
@@ -4465,6 +4473,7 @@ async function resolveLatino(info) {
 // Un solo intento de reproducción = un solo log al worker (sin tracking de visionado).
 export async function resolve(ref) {
   trace = [];
+  btxProbeFailed = false;
   const t0 = Date.now();
   const info = { ref: String(ref || "").slice(0, 256), at: Date.now() };
   try {
@@ -4486,6 +4495,7 @@ export async function resolve(ref) {
     if (!order.length) {
       const err = (btx.status === "rejected" && btx.reason) || (lat.status === "rejected" && lat.reason);
       if (err) throw err;
+      if (btxProbeFailed) throw kino.error("not_found", "Bettix no respondió a tiempo y ninguna fuente latino tiene este título.");
       throw kino.error("not_found", "Ninguna fuente tiene este título disponible.");
     }
     const stream = { ...order[0] };
@@ -4503,7 +4513,7 @@ export async function resolve(ref) {
     await sendResolveLog({
       ...info,
       status: "error",
-      code: String((e && e.code) || "error"),
+      code: btxProbeFailed ? "btx_probe_timeout" : String((e && e.code) || "error"),
       message: String((e && e.message) || e).slice(0, 300),
       ms: Date.now() - t0,
     });

@@ -192,6 +192,12 @@ test("validate: manifiesto y exports aceptados por el kit", () => {
   assert.ok((r.stdout + r.stderr).includes("Kino would accept this plugin"));
 });
 
+test("arranque: registra la versión del plugin en cada apertura", () => {
+  const r = spawnSync(process.execPath, ["sdk/run.mjs", ".", "screen"], { cwd: dir, encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.ok((r.stdout + r.stderr).includes("AE version " + manifest.version));
+});
+
 test("home: los siete bloques de la portada de verenlatino.online en el mismo orden", async () => {
   const rows = await (await pluginApi()).home();
   assert.equal(rows.map((r) => r.id).join(","),
@@ -324,7 +330,7 @@ test("CDN sin archivo: descarta la URL firmada y registra el fallo en el log", a
   assert.equal(resolveLogs.length, before + 1);
   const log = resolveLogs[resolveLogs.length - 1];
   assert.equal(log.status, "error");
-  assert.equal(log.code, "not_found");
+  assert.equal(log.code, "btx_probe_timeout");
   assert.equal(log.title, "Avengers: Doomsday");
   assert.equal(log.tmdb, 1003596);
   assert.ok(log.url === undefined);

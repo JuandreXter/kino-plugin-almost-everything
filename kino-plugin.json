@@ -1,7 +1,7 @@
 {
   "id": "almost-everything",
   "name": "Almost Everything",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "apiVersion": 38,
   "entry": "plugin.js",
   "icon": "icon.png",

@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 
 const TRAZAS_MAX = 100;
 const TRAZA_MAX = 300;
@@ -55,7 +55,7 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4
 const SCRIM = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAANICAYAAABZsZ0MAAAVRUlEQVR42u3YZ98wcgFAYaVBPERJ9iijSNMeqYxEMiKZSUZlRqJCRZGt7ApZ2SqyUih7U8jMrBAqtGh8i+d3/899vbi+wHl5pplhypzTAAAAAG0iAAAAgAEAAAAAGAAAAADAMAPgFQAAAECbAQAAAAAGAAAAAGAAAAAAAAYAAAAAYAAAAAAAU3EAvBIAAABoMwAAAADAAAAAAAAMAAAAAMAAAAAAAAwAAAAAYCoOgGkBAACANgMAAAAADAAAAADAAAAAAAAMAAAAAGDiDIBXAQAAAG0GAAAAABgAAAAAgAEAAAAAGAAAAADAxBkArwYAAADaDAAAAAAwAAAAAAADAAAAABhmALwGAAAAaDMAAAAAwAAAAAAADAAAAADAAAAAAAAmzgB4LQAAANBmAAAAAIABAAAAABgAAAAAgAEAAAAATJwBMB0AAADQZgAAAACAAQAAAAAYAAAAAMAwA2B6AAAAoM0AAAAAAAMAAAAAMAAAAAAAAwAAAACYOAPgdQAAAECbAQAAAAAGAAAAAGAAAAAAAMMMgBkAAACANgMAAAAADAAAAADAAAAAAACGGQAzAgAAAG0GAAAAABgAAAAAgAEAAAAADDMApgAAAABtBgAAAAAYAAAAAIABAAAAABgAAAAAwMQZADMBAAAAbQYAAAAAGAAAAACAAQAAAAAMMwBmBgAAANoMAAAAADAAAAAAAAMAAAAAGGYAvB4AAABoMwAAAADAAAAAAAAMAAAAAGCYATALAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgVgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwBsAAACANgMAAAAADAAAAADAAAAAAACGGQBvBAAAANoMAAAAADAAAAAAAAMAAAAAGGYAzAYAAAC0GQAAAABgAAAAAAAGAAAAADDMAHgTAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgdgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwJsBAACANgMAAAAADAAAAADAAAAAAACGGQBzAAAAAG0GAAAAABgAAAAAgAEAAAAADDMA5gQAAADaDAAAAAAwAAAAAAADAAAAABhmAMwFAAAAtBkAAAAAYAAAAAAAlQEwNwAAANBmAAAAAIABAAAAABgAAAAAwDADYB4AAACgzQAAAAAAAwAAAAAwAAAAAIBhBsC8AAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA+QAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAPMDAAAAbQYAAAAAGAAAAABAZQAsAAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWBAAAABoMwAAAADAAAAAAAAMAAAAAGCYAfAWAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbAWwEAAIA2AwAAAAAMAAAAAKAyABYCAAAA2gwAAAAAMAAAAAAAAwAAAAAYZgAsDAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWAQAAABoMwAAAADAAAAAAAAqA2BRAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbA2wAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAG8HAAAA2gwAAAAAMAAAAACAygBYDAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsDgAAADQZgAAAACAAQAAAABUBsA7AAAAgDYDAAAAAAwAAAAAwAAAAAAAhhkASwAAAABtBgAAAAAYAAAAAIABAAAAAAwzAN4JAAAAtBkAAAAAYAAAAAAAlQHwLgAAAKDNAAAAAAADAAAAADAAAAAAgGEGwLsBAACANgMAAAAADAAAAACgMgDeAwAAALQZAAAAAGAAAAAAAAYAAAAAMMwAeC8AAADQZgAAAACAAQAAAABUBsD7AAAAgDYDAAAAAAwAAAAAwAAAAAAAhhkASwIAAABtBgAAAAAYAAAAAEBlACwFAAAAtBkAAAAAYAAAAAAABgAAAAAwzABYGgAAAGgzAAAAAMAAAAAAACoDYBkAAACgzQAAAAAAAwAAAAAwAAAAAIBhBsCyAAAAQJsBAAAAAAYAAAAAUBkAywEAAABtBgAAAAAYAAAAAIABAAAAAAwzAJYHAAAA2gwAAAAAMAAAAACAygBYAQAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsCIAAADQZgAAAACAAQAAAABUBsBKAAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA9wMAAABtBgAAAAAYAAAAAEBlAKwMAAAAtBkAAAAAYAAAAAAAlQHwAQAAAKDNAAAAAAADAAAAADAAAAAAgGEGwAcBAACANgMAAAAADAAAAACgMgA+BAAAALQZAAAAAGAAAAAAAAYAAAAAMMwAWAUAAABoMwAAAADAAAAAAAAqA2BVAAAAoM0AAAAAAAMAAAAAqAyA1QAAAIA2AwAAAAAMAAAAAMAAAAAAAIYZAKsDAAAAbQYAAAAAGAAAAABAZQB8GAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsAYAAADQZgAAAACAAQAAAABUBsBHAAAAgDYDAAAAAAwAAAAAoDIA1gQAAADaDAAAAAAwAAAAAAADAAAAABhmAKwFAAAAtBkAAAAAYAAAAAAAlQHwUQAAAKDNAAAAAAADAAAAAKgMgLUBAACANgMAAAAADAAAAADAAAAAAACGGQAfAwAAANoMAAAAADAAAAAAgMoAWAcAAABoMwAAAADAAAAAAAAqA2BdAAAAoM0AAAAAAAMAAAAAMAAAAACAYQbAegAAAECbAQAAAAAGAAAAAFAZAOsDAAAAbQYAAAAAGAAAAABAZQB8HAAAAGgzAAAAAMAAAAAAAAwAAAAAYJgBsAEAAADQZgAAAACAAQAAAABUBsCGAAAAQJsBAAAAAAYAAAAAUBkAnwAAAADaDAAAAAAwAAAAAIDKANgIAAAAaDMAAAAAwAAAAAAADAAAAABgmAHwSQAAAKDNAAAAAAADAAAAAKgMgI0BAACANgMAAAAADAAAAACgMgA2AQAAANoMAAAAADAAAAAAAAMAAAAAGGYAbAoAAAC0GQAAAABgAAAAAACVAbAZAAAA0GYAAAAAgAEAAAAAVAbA5gAAAECbAQAAAAAGAAAAAFAZAFsAAAAAbQYAAAAAGAAAAACAAQAAAAAMMwA+BQAAALQZAAAAAGAAAAAAAJUBsCUAAADQZgAAAACAAQAAAABUBsCnAQAAgDYDAAAAAAwAAAAAoDIAtgIAAADaDAAAAAAwAAAAAAADAAAAABhmAHwGAAAAaDMAAAAAwAAAAAAAKgNgawAAAKDNAAAAAAADAAAAAKgMgG0AAACANgMAAAAADAAAAACgMgC2BQAAANoMAAAAADAAAAAAAAMAAAAAGGYAbAcAAAC0GQAAAABgAAAAAACVAfBZAAAAoM0AAAAAAAMAAAAAqAyAzwEAAABtBgAAAAAYAAAAAEBlAHweAAAAaDMAAAAAwAAAAAAAKgNgewAAAKDNAAAAAAADAAAAADAAAAAAgGEGwA4AAABAmwEAAAAABgAAAABQGQA7AgAAAG0GAAAAABgAAAAAQGUA7AQAAAC0GQAAAABgAAAAAACVAbAzAAAA0GYAAAAAgAEAAAAAVAbALgAAAECbAQAAAAAGAAAAAGAAAAAAAMMMgC8AAAAAbQYAAAAAGAAAAABAZQDsCgAAALQZAAAAAGAAAAAAAJUBsBsAAADQZgAAAACAAQAAAABUBsAXAQAAgDYDAAAAAAwAAAAAoDIAdgcAAADaDAAAAAAwAAAAAIDKAPgSAAAA0GYAAAAAgAEAAAAAGAAAAADAMANgDwAAAKDNAAAAAAADAAAAAKgMgD0BAACANgMAAAAADAAAAACgMgC+DAAAALQZAAAAAGAAAAAAAJUB8BUAAACgzQAAAAAAAwAAAACoDICvAgAAAG0GAAAAABgAAAAAQGUA7AUAAAC0GQAAAABgAAAAAACVAbA3AAAA0GYAAAAAgAEAAAAAGAAAAADAMANgHwAAAKDNAAAAAAADAAAAAKgMgK8BAAAAbQYAAAAAGAAAAABAZQB8HQAAAGgzAAAAAMAAAAAAACoD4BsAAABAmwEAAAAABgAAAABQGQD7AgAAAG0GAAAAABgAAAAAQGUA7AcAAAC0GQAAAABgAAAAAACVAfBNAAAAoM0AAAAAAAMAAAAAqAyAbwEAAABtBgAAAAAYAAAAAIABAAAAAAwzAPYHAAAA2gwAAAAAMAAAAACAygA4AAAAAGgzAAAAAMAAAAAAACoD4NsAAABAmwEAAAAABgAAAABQGQAHAgAAAG0GAAAAABgAAAAAQGUAHAQAAAC0GQAAAABgAAAAAACVAXAwAAAA0GYAAAAAgAEAAAAAVAbAIQAAAECbAQAAAAAGAAAAAFAZAIcCAAAAbQYAAAAAGAAAAABAZQAcBgAAALQZAAAAAGAAAAAAAJUBcDgAAADQZgAAAACAAQAAAABUBsARAAAAQJsBAAAAAAYAAAAAYAAAAAAAwwyA7wAAAABtBgAAAAAYAAAAAEBlAHwXAAAAaDMAAAAAwAAAAAAAKgPgSAAAAKDNAAAAAAADAAAAAKgMgKMAAACANgMAAAAADAAAAACgMgCOBgAAANoMAAAAADAAAAAAgMoAOAYAAABoMwAAAADAAAAAAAAqA+BYAAAAoM0AAAAAAAMAAAAAqAyA4wAAAIA2AwAAAAAMAAAAAKAyAI4HAAAA2gwAAAAAMAAAAACAygD4HgAAANBmAAAAAIABAAAAAFQGwPcBAACANgMAAAAADAAAAACgMgB+AAAAALQZAAAAAGAAAAAAAJUBcAIAAADQZgAAAACAAQAAAABUBsCJAAAAQJsBAAAAAAYAAAAAUBkAJwEAAABtBgAAAAAYAAAAAEBlAPwQAAAAaDMAAAAAwAAAAAAAKgPgZAAAAKDNAAAAAAADAAAAADAAAAAAgGEGwCkAAABAmwEAAAAABgAAAABQGQCnAgAAAG0GAAAAABgAAAAAQGUAnAYAAAC0GQAAAABgAAAAAACVAXA6AAAA0GYAAAAAgAEAAAAAVAbAjwAAAIA2AwAAAAAMAAAAAKAyAM4AAAAA2gwAAAAAMAAAAACAygA4EwAAAGgzAAAAAMAAAAAAACoD4CwAAACgzQAAAAAAAwAAAACoDICzAQAAgDYDAAAAAAwAAAAAoDIAzgEAAADaDAAAAAAwAAAAAIDKADgXAAAAaDMAAAAAwAAAAAAAKgPgPAAAAKDNAAAAAAADAAAAAKgMgPMBAACANgMAAAAADAAAAACgMgB+DAAAALQZAAAAAGAAAAAAAJUB8BMAAACgzQAAAAAAAwAAAACoDICfAgAAAG0GAAAAABgAAAAAQGUAXAAAAAC0GQAAAABgAAAAAACVAXAhAAAA0GYAAAAAgAEAAAAAVAbAzwAAAIA2AwAAAAAMAAAAAKAyAC4CAAAA2gwAAAAAMAAAAACAygC4GAAAAGgzAAAAAMAAAAAAACoD4BIAAACgzQAAAAAAAwAAAACoDIBLAQAAgDYDAAAAAAwAAAAAoDIALgMAAADaDAAAAAAwAAAAAIDKAPg5AAAA0GYAAAAAgAEAAAAAVAbA5QAAAECbAQAAAAAGAAAAAFAZAL8AAAAA2gwAAAAAMAAAAACAygD4JQAAANBmAAAAAIABAAAAAFQGwBUAAABAmwEAAAAABgAAAABQGQBXAgAAAG0GAAAAABgAAAAAQGUAXAUAAAC0GQAAAAAwSQbArwAAAIA2AwAAAAAMAAAAAKAyAH4NAAAAtBkAAAAAYAAAAAAAlQFwNQAAANBmAAAAAIABAAAAAFQGwDUAAABAmwEAAAAABgAAAABQGQDXAgAAAG0GAAAAABgAAAAAQGUAXAcAAAC0GQAAAABgAAAAAACVAXA9AAAA0GYAAAAAgAEAAAAAVAbADQAAAECbAQAAAAAGAAAAAFAZADcCAAAAbQYAAAAAGAAAAABAZQDcBAAAALQZAAAAAGAAAAAAAJUBcDMAAADQZgAAAACAAQAAAABUBsAtAAAAQJsBAAAAAAYAAAAAUBkAtwIAAABtBgAAAAAYAAAAAEBlANwGAAAAtBkAAAAAYAAAAAAAlQFwOwAAANBmAAAAAIABAAAAAFQGwB0AAABAmwEAAAAABgAAAABQGQB3AgAAAG0GAAAAABgAAAAAQGUA/AYAAABoMwAAAADAAAAAAAAqA+C3AAAAQJsBAAAAAJNkANwFAAAAtBkAAAAAYAAAAAAAlQFwNwAAANBmAAAAAIABAAAAAFQGwD0AAABAmwEAAAAABgAAAABQGQC/AwAAANoMAAAAADAAAAAAgMoAuBcAAABoMwAAAADAAAAAAAAqA+A+AAAAoM0AAAAAAAMAAAAAqAyA+wEAAIA2AwAAAAAMAAAAAKAyAB4AAAAA2gwAAAAAMAAAAACAygB4EAAAAGgzAAAAAMAAAAAAACoD4CEAAACgzQAAAAAAAwAAAACoDIDfAwAAAG0GAAAAABgAAAAAQGUAPAwAAAC0GQAAAABgAAAAAACVAfAIAAAA0GYAAAAAwCQZAI8CAAAAbQYAAAAAGAAAAABAZQA8BgAAALQZAAAAAGAAAAAAAJUB8DgAAADQZgAAAACAAQAAAABUBsATAAAAQJsBAAAAAAYAAAAAUBkAfwAAAADaDAAAAAAwAAAAAIDKAPgjAAAA0GYAAAAAgAEAAAAAVAbAnwAAAIA2AwAAAAAMAAAAAKAyAJ4EAAAA2gwAAAAAMAAAAACAygB4CgAAAGgzAAAAAMAAAAAAACoD4GkAAACgzQAAAACASTIA/gwAAAC0GQAAAABgAAAAAACVAfAMAAAA0GYAAAAAgAEAAAAAVAbAswAAAECbAQAAAAAGAAAAAFAZAM8BAAAAbQYAAAAAGAAAAABAZQD8BQAAAGgzAAAAAMAAAAAAACoD4K8AAABAmwEAAAAABgAAAABQGQB/AwAAANoMAAAAADAAAAAAgMoAeB4AAABoMwAAAABgkgyAFwAAAIA2AwAAAAAMAAAAAKAyAF4EAAAA2gwAAAAAMAAAAACAygD4OwAAANBmAAAAAIABAAAAAFQGwD8AAACANgMAAAAADAAAAACgMgD+CQAAALQZAAAAAGAAAAAAAJUB8C8AAACgzQAAAAAAAwAAAACoDIB/AwAAAG0GAAAAABgAAAAAQGUAvAQAAAC0GQAAAAAwSQbAywAAAECbAQAAAAAGAAAAAFAZAP8BAAAA2gwAAAAAMAAAAACAygD4LwAAANBmAAAAAIABAAAAAFQGwP8AAACANgMAAAAAJoH/A7ooeayjYtieAAAAAElFTkSuQmCC";
 
 const TABS = [
-  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["vl-holiday-feature", "row-latest-releases", "vl-marca-tiles", "row-recent-episodes", "row-top10", "row-top10-series", "vlu-discovery-grid", "vlu-premieres-row"] },
+  { value: "inicio", label: "Inicio", labelEn: "Home", rows: ["row-latest-releases", "vl-marca-tiles", "row-recent-episodes", "row-top10", "row-top10-series", "vlu-discovery-grid", "vlu-premieres-row"] },
   { value: "peliculas", label: "Películas", labelEn: "Movies", rows: ["vl_estrenos", "vl_top_peliculas", "recent_movies", "movies", "top10"] },
   { value: "series", label: "Series", labelEn: "Series", rows: ["vl_episodios", "vl_top_series", "vl_series", "recent_series", "series"] },
   { value: "vip", label: "VIP", labelEn: "VIP", rows: ["verenlatino_vip"] },
@@ -941,11 +941,8 @@ async function vlSlugIndex() {
   if (vlSlugCache.map && Date.now() - vlSlugCache.at < 60000) return vlSlugCache.map;
   const map = new Map();
   const pages = [];
-  for (const type of ["movie", "series"]) {
-    for (let p = 1; p <= 3; p++) {
-      pages.push(vlCatalogPage(type, p, 40).catch(() => ({ items: [] })));
-    }
-  }
+  for (let p = 1; p <= 3; p++) pages.push(vlCatalogPage("movie", p, 40).catch(() => ({ items: [] })));
+  for (let p = 1; p <= 2; p++) pages.push(vlCatalogPage("series", p, 40).catch(() => ({ items: [] })));
   for (const res of await Promise.all(pages)) {
     for (const it of res.items || []) {
       const slug = vlSlugOfLink(it.vlPage || "");
@@ -1005,15 +1002,9 @@ async function vlCardItem(block, index, kindHint) {
   const meta = vlMetaOf(block);
   const slug = epLink ? epLink[1].toLowerCase() : vlSlugOfLink(link);
   let hit = slug ? index.get(slug) : null;
-  if (!hit) {
-    try {
-      const found = await vlLiveSearch(title);
-      hit = found.find((x) => x.kind === (kindHint || (epLink ? "series" : "movie"))) || found[0] || null;
-    } catch (e) { traza("AE portada card lookup failed", title); }
-  }
-  if (!hit) {
-    try { hit = await vlPostBySearch(title); } catch (e) { traza("AE portada wp lookup failed", title); }
-  }
+  // Sin búsquedas por tarjeta: en un móvil lento eso convertía el home en ~15
+  // peticiones encadenadas y Kino lo cortaba por timeout a los 20 s. El índice de
+  // slugs cubre las fichas de la portada; lo que no está, se omite.
   if (!hit) return null;
 
   const parsed = vlParse(hit.ref) || (hit.id > 0 ? { kind: hit.kind || (epLink ? "series" : "movie"), postId: Number(hit.id) } : null);
@@ -1032,11 +1023,39 @@ async function vlCardItem(block, index, kindHint) {
   return out;
 }
 
+// Rellena hasta 3 slugs que no estén en el índice con una sola tanda paralela
+// del buscador en vivo (nunca una petición por tarjeta en serie).
+async function vlFillMissing(cards, index) {
+  const missing = [];
+  for (const block of cards.slice(0, 24)) {
+    const href = /href="(https:\/\/verenlatino\.online\/[^"]+)"/.exec(block);
+    const link = href ? vlDecode(href[1]).replace(/&autoplay=1$/, "") : "";
+    const ep = /\/serie\/([^/"'?]+)\//.exec(link);
+    const slug = ep ? ep[1].toLowerCase() : vlSlugOfLink(link);
+    if (slug && !index.has(slug) && !missing.includes(slug)) missing.push(slug);
+  }
+  const uniq = missing.slice(0, 8);
+  if (!uniq.length) return;
+  try {
+    const found = await Promise.all(uniq.map((s) => vlLiveSearch(s.replace(/-/g, " ")).catch(() => [])));
+    const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+    for (let i = 0; i < uniq.length; i++) {
+      const want = norm(uniq[i]);
+      const hits = found[i] || [];
+      const exact = hits.find((it) => norm(it.title) === want ||
+        norm(it.title) === want.replace(/\s+\d{4}$/, "")) || hits[0];
+      if (exact) index.set(uniq[i], exact);
+    }
+  } catch (e) { traza("AE vl fill missing failed", e.message); }
+}
+
 async function vlRowFromHtml(html, marker, cardCls, title, genre, index, limit) {
   const seg = vlSectionOf(html, marker);
   if (!seg) return null;
   const cards = vlCardsOf(seg, cardCls);
   if (!cards.length) return null;
+  await vlFillMissing(cards, index);
   const items = [];
   const seen = new Set();
   // Acotado a 24 tarjetas: el carrusel de la portada no muestra más.
@@ -1128,14 +1147,8 @@ async function vlPortada() {
   const [html, index] = await Promise.all([vlHomeHtml(), vlSlugIndex()]);
   const hero = await vlHero();
   const rows = [];
-  // El banner «Navidad de película» de la portada abre la colección navideña del sitio.
-  try {
-    const navidad = (await vlLiveSearch("navidad")).slice(0, 12);
-    if (navidad.length) {
-      rows.push({ id: "vl-holiday-feature", title: "Navidad de película", genre: "peliculas",
-        ref: "vl.discover.navidad", items: navidad });
-    }
-  } catch (e) { traza("AE portada navidad failed", e.message); }
+  // «Navidad» ya entra en «Descubre algo diferente»; no se gasta un extra request
+  // en el banner navideño para no añadir latencia al primer pintado.
   const specs = [
     ["row-latest-releases", "pm-popular-item", "Últimos estrenos 2026", "peliculas", "title"],
     ["vl-marca-tiles", "vl-marca-tile", "Explora por marca", "", "nav:vl.marca"],
@@ -1300,70 +1313,6 @@ function btxUrl(value) {
 }
 
 // --- Resolución directa Bettix (nunca usa external) ---------------------------
-async function btxVipResolve(parsed, title) {
-  const qs = new URLSearchParams();
-  if (/^\d+$/.test(parsed.tid)) qs.set("tmdbId", parsed.tid);
-  qs.set("title", String(title || "").slice(0, 120));
-  qs.set("isSeries", parsed.kind === "series" ? "true" : "false");
-  qs.set("quality", "4K");
-  qs.set("forceMax4k", "true");
-  if (parsed.season) qs.set("season", String(parsed.season));
-  if (parsed.episode) qs.set("episode", String(parsed.episode));
-  const d = await btxFetch("/api/vip/resolve?" + qs, { timeoutMs: 14000 });
-  const list = Array.isArray(d) ? d : (Array.isArray(d && d.urls) ? d.urls : (Array.isArray(d && d.streams) ? d.streams : []));
-  const score = (v) => {
-    const s = JSON.stringify(v || "").toLowerCase();
-    if (/4k|2160|bettix_vip_4k/.test(s)) return 4;
-    if (/1080|fhd|bettix_vip_1080p|bettix_fullhd/.test(s)) return 3;
-    if (/720|hd/.test(s)) return 2;
-    return 1;
-  };
-  const bad = (v) => /\bcam\b|\bts\b|sample|trailer|preview/i.test(JSON.stringify(v || ""));
-  return list.filter((v) => v && !bad(v)).sort((a, b) => score(b) - score(a)).map((v) => {
-    const url = btxUrl(typeof v === "string" ? v : (v.url || v.stream || v.link));
-    if (!url) return null;
-    return {
-      url,
-      label: String((v && (v.label || v.quality || v.variant)) || "Bettix VIP").slice(0, 48),
-      mime: /\.m3u8(\?|$)/i.test(url) || /hls/i.test(JSON.stringify(v)) ? "application/x-mpegURL" : "video/mp4",
-    };
-  }).filter(Boolean);
-}
-
-async function btxBfhdResolve(parsed, title) {
-  const qs = new URLSearchParams();
-  if (/^\d+$/.test(parsed.tid)) qs.set("tmdbId", parsed.tid);
-  qs.set("tipo", parsed.kind === "series" ? "tv" : "movie");
-  if (title) qs.set("title", String(title).slice(0, 120));
-  const hit = await btxFetch("/api/bfhd/by-tmdb?" + qs, { timeoutMs: 10000 });
-  const id = hit && (hit.id || hit.bfhdId);
-  if (!id) return [];
-  const p = new URLSearchParams({ id: String(id) });
-  if (parsed.season) p.set("episode", String(parsed.episode || 1));
-  const play = await btxFetch("/api/bfhd/play?" + p, { timeoutMs: 12000 });
-  const list = Array.isArray(play && play.qualities) ? play.qualities : [];
-  const out = [];
-  for (const q of list) {
-    const url = btxUrl(q.url || q.urlVps);
-    if (!url) continue;
-    const subs = Array.isArray(play.subtitles) ? play.subtitles.map((s) => ({
-      url: BTX.hosts[0] + "/api/bfhd/sub?id=" + encodeURIComponent(String(play.id || id)) +
-        "&episode=" + encodeURIComponent(String(s.ep ?? parsed.episode ?? 0)) +
-        "&i=" + encodeURIComponent(String(s.i)),
-      label: String(s.name || s.lang || "Subtítulos").slice(0, 48),
-      language: String(s.lang || "es").slice(0, 12),
-      kind: "subtitles",
-    })).slice(0, 6) : undefined;
-    out.push({
-      url,
-      label: String(q.label || (q.height ? q.height + "p" : "Bettix Full FHD")).slice(0, 48),
-      mime: "video/mp4",
-      subtitles: subs,
-    });
-  }
-  return out;
-}
-
 async function btxDirectResolve(parsed, title) {
   const id = encodeURIComponent(parsed.tid);
   const t = encodeURIComponent(String(title || "").slice(0, 120));
@@ -1385,7 +1334,7 @@ async function btxDirectResolve(parsed, title) {
         "X-Bettix-App": BTX.app,
         "X-Portal-Code": BTX.portal,
       },
-      timeoutMs: 8000,
+      timeoutMs: 6000,
     });
     if (!r.ok) throw kino.error("unavailable", "Bettix direct/check " + r.status);
     d = r.json();
@@ -1398,7 +1347,7 @@ async function btxDirectResolve(parsed, title) {
     const probe = await kino.fetch(url, {
       method: "GET",
       headers: { Range: "bytes=0-1023", "User-Agent": BTX.browserUa },
-      timeoutMs: 6000,
+      timeoutMs: 4000,
     });
     const len = Number(probe.headers && probe.headers["content-length"]);
     if (!probe.ok || (probe.status !== 200 && probe.status !== 206) || (Number.isFinite(len) && len < 1024)) {
@@ -1421,17 +1370,13 @@ async function btxDirectResolve(parsed, title) {
   return [out];
 }
 
-// Stages, in the order that was measured against the live API on 2026-12-24:
-//   direct/check   open with only the app headers, returns a signed eu.cinebetix.com URL
-//   VIP 4K         needs the app's own API key (401 with ours, kept for when it is set)
-//   Full FHD       needs a Bettix session (AUTH_REQUIRED)
-//   Yandex Rescuer retired by the worker itself (410 legacy_client_access_retired)
-//   Portal Magis   dropped: it answered a made-up URL for any id, which is not a source
+// Solo la etapa abierta y verificada: `direct/check` con las cabeceras de la app.
+// VIP 4K, Full FHD, unlimplay y serveranime devuelven 401/AUTH_REQUIRED sin sesión
+// Bettix; ejecutarlos en cada resolve costaba 12-24 s y terminaba en timeout de Kino.
+// Cuando se añadan fuentes nuevas, entran aquí como etapas adicionales.
 async function btxResolve(parsed, title) {
   const stages = [
     ["Reproducción directa", () => btxDirectResolve(parsed, title)],
-    ["VIP 4K", () => btxVipResolve(parsed, title)],
-    ["Bettix Full FHD", () => btxBfhdResolve(parsed, title)],
   ];
   const all = [];
   for (const [label, fn] of stages) {

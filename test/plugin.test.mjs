@@ -192,30 +192,30 @@ test("validate: manifiesto y exports aceptados por el kit", () => {
   assert.ok((r.stdout + r.stderr).includes("Kino would accept this plugin"));
 });
 
-test("home: los ocho bloques de la portada de verenlatino.online en el mismo orden", async () => {
+test("home: los siete bloques de la portada de verenlatino.online en el mismo orden", async () => {
   const rows = await (await pluginApi()).home();
   assert.equal(rows.map((r) => r.id).join(","),
-    "vl-holiday-feature,row-latest-releases,vl-marca-tiles,row-recent-episodes,row-top10,row-top10-series,vlu-discovery-grid,vlu-premieres-row");
-  assert.equal(rows[1].title, "Últimos estrenos 2026");
-  assert.equal(rows[2].title, "Explora por marca");
-  assert.equal(rows[3].title, "Últimos episodios estrenados 2026");
-  assert.equal(rows[4].title, "Top 10 de películas");
-  assert.equal(rows[5].title, "Top 10 de series");
-  assert.equal(rows[6].title, "Descubre algo diferente");
-  assert.equal(rows[7].title, "Próximos estrenos de series");
+    "row-latest-releases,vl-marca-tiles,row-recent-episodes,row-top10,row-top10-series,vlu-discovery-grid,vlu-premieres-row");
+  assert.equal(rows[0].title, "Últimos estrenos 2026");
+  assert.equal(rows[1].title, "Explora por marca");
+  assert.equal(rows[2].title, "Últimos episodios estrenados 2026");
+  assert.equal(rows[3].title, "Top 10 de películas");
+  assert.equal(rows[4].title, "Top 10 de series");
+  assert.equal(rows[5].title, "Descubre algo diferente");
+  assert.equal(rows[6].title, "Próximos estrenos de series");
   for (const r of rows) {
     assert.ok(r.items.length > 0, r.id);
     assert.ok(r.items.every((i) => /^[A-Za-z0-9._~-]{1,128}$/.test(i.id)), r.id);
     assert.ok(r.items.every((i) => i.poster && i.poster.startsWith("https://verenlatino.online/")), r.id);
   }
-  assert.equal(rows[1].items[0].id, "vl.movie.2130");
-  assert.equal(rows[1].items[0].title, "Humint");
-  assert.equal(rows[1].items[0].year, "2026");
+  assert.equal(rows[0].items[0].id, "vl.movie.2130");
+  assert.equal(rows[0].items[0].title, "Humint");
+  assert.equal(rows[0].items[0].year, "2026");
   assert.ok(rows.every((r) => r.items.every((i) => !/\(\d{4}\)/.test(i.title))));
-  assert.equal(rows[3].items[0].id, "vl.series.2129.4.8");
-  assert.equal(rows[4].items[0].id, "vl.movie.1376");
-  assert.equal(rows[2].items[0].id, "vl.marca.marvel");
-  assert.equal(rows[6].items[0].id, "vl.discover.navidad");
+  assert.equal(rows[2].items[0].id, "vl.series.2129.4.8");
+  assert.equal(rows[3].items[0].id, "vl.movie.1376");
+  assert.equal(rows[1].items[0].id, "vl.marca.marvel");
+  assert.equal(rows[5].items[0].id, "vl.discover.navidad");
 });
 
 test("hero: cinco destacados con id, foto y nota del data-movie del sitio", async () => {

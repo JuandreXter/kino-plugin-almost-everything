@@ -41,14 +41,17 @@ El `home()` no mezcla filas de la REST: parsea el HTML de la portada del sitio e
 en que él lo dibuja, y toma los ids de `data-movie` (hero) y del índice de slugs del catálogo:
 
 1. Hero de 5 destacados (`data-movie` del carrusel).
-2. «Navidad de película» (colección navideña).
-3. «Últimos estrenos 2026» (`row-latest-releases`).
-4. «Explora por marca» (`vl-marca-tiles` → `browse vl.marca.<marca>`).
-5. «Últimos episodios estrenados 2026» (`row-recent-episodes`, con `T·E` reales).
-6. «Top 10 de películas» (`row-top10`).
-7. «Top 10 de series» (`row-top10-series`).
-8. «Descubre algo diferente» (`vlu-discovery-grid` → `browse vl.discover.<colección>`).
-9. «Próximos estrenos de series» (`vlu-premieres-row`).
+2. «Últimos estrenos 2026» (`row-latest-releases`).
+3. «Explora por marca» (`vl-marca-tiles` → `browse vl.marca.<marca>`).
+4. «Últimos episodios estrenados 2026» (`row-recent-episodes`, con `T·E` reales).
+5. «Top 10 de películas» (`row-top10`).
+6. «Top 10 de series» (`row-top10-series`).
+7. «Descubre algo diferente» (`vlu-discovery-grid` → `browse vl.discover.<colección>`).
+8. «Próximos estrenos de series» (`vlu-premieres-row`).
+
+Todo se arma con 5 peticiones en paralelo (portada + 2 páginas de películas + 2 de
+series); no hay búsquedas por tarjeta, para que el Inicio no supere el timeout de
+Kino en redes móviles lentas.
 
 Las tarjetas de marca y colección no son títulos reproducibles: al pulsarlas abren una fila con
 sus fichas reales (`go.browse`), y `resolve()` sobre su ref devuelve `not_found` en lugar de

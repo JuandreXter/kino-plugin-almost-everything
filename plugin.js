@@ -31,7 +31,7 @@ const ITEM_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 const REF_ID = /^[A-Za-z0-9._~:-]{1,256}$/;
 
 const PLUGIN_ID = "almost-everything";
-const VERSION = "0.9.2";
+const VERSION = "0.9.3";
 try { kino.log("AE version", VERSION); } catch { /* sin kino al cargar */ }
 
 const TRAZAS_MAX = 100;
@@ -1796,9 +1796,12 @@ async function sendResolveLog(info) {
       message: info.message ? String(info.message).slice(0, 300) : undefined,
       url: info.url ? String(info.url).slice(0, 300) : undefined,
       ms: Number.isFinite(Number(info.ms)) ? Math.round(Number(info.ms)) : undefined,
+      diagnostic: info.latinoNote ? String(info.latinoNote).slice(0, 120) : undefined,
       source: "plugin",
     });
-    await kino.fetch(BTX.hosts[0] + "/v1/resolve/log", {
+    // Directo al Cloudflare Worker, NO a api-play.cinebetix.com (el host que
+    // está dando timeouts en el teléfono y dejaba el panel sin logs).
+    await kino.fetch("https://almost-everything.juandrexter.workers.dev/v1/resolve/log", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1807,7 +1810,7 @@ async function sendResolveLog(info) {
         "X-Proxy-Token": token,
       },
       body,
-      timeoutMs: 5000,
+      timeoutMs: 6000,
     });
   } catch (e) {
     traza("AE resolve log failed", String((e && e.message) || e));
@@ -4462,10 +4465,13 @@ async function resolveLatino(info) {
   try {
     // Puerta `resolver` de xuper-plugin/kino-plugin-kino-resolver:
     // 11 fuentes latino 1080p/4K + captura de respaldo, sin JRLE ni Nuvio.
-    return await resolveTitle(kino, title, { preferred: "lat", maxQuality: "2160p" },
+    const out = await resolveTitle(kino, title, { preferred: "lat", maxQuality: "2160p" },
       { phaseMs: 7000, callMs: 18000 });
+    info.latinoNote = out && out.url ? "resolver_ok" : "resolver_sin_copia";
+    return out;
   } catch (e) {
-    traza("AE resolve latino falló", String((e && e.message) || e));
+    info.latinoNote = String((e && e.code) || (e && e.message) || "resolver_error").slice(0, 120);
+    traza("AE resolve latino falló", info.latinoNote);
     return null;
   }
 }

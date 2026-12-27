@@ -282,6 +282,9 @@ test("manifiesto: sin tracking ni externalResolve; logs solo de intentos de reso
   assert.ok(!manifest.capabilities.includes("tracking"));
   assert.ok(!manifest.capabilities.includes("externalResolve"));
   assert.equal(manifest.externalResolver, undefined);
+  assert.equal(manifest.recommends[0], "xuper-plugin/kino-plugin-kino-resolver");
+  assert.equal(manifest.consumes.resolver.door, "resolver");
+  assert.equal(manifest.browser, true);
   const p = await pluginApi();
   assert.equal(p.track, undefined);
   const before = resolveLogs.length;

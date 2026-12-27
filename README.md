@@ -26,6 +26,18 @@ directas, sin mandar `post_id` ni URLs de la web a JuanResolve:
 antes de devolverla se hace un `Range: bytes=0-1023` al CDN y se descarta si no
 entrega bytes, para no mandar al reproductor una URL muerta.
 
+## Fuentes latino 1080p/4K vía `kino-resolver`
+
+El plugin integra el motor de fuentes de `xuper-plugin/kino-plugin-latino` 2.9.0
+(11 sitios latino: LaMovie, HackStore, CineCalidad, SeriesMetro, Seriesflix,
+Embed69, Zoop, DeepFlix, PelisPlus, PelisPanda, TioPlus) y delega la extracción
+de cada embed a la puerta `resolver` de `xuper-plugin/kino-plugin-kino-resolver`
+(`kino.plugins.call("resolver", "resolve", { url, referer })`, con respaldo
+`kino.browser.capture`). Se declara `consumes` + `recommends` para que Kino
+ofrezca instalar el resolver si falta. Todo corre en paralelo con el directo de
+Bettix, sin JRLE y sin Nuvio, y las copias se ordenan con latino 4K/1080p
+primero y Bettix como respaldo.
+
 **Sin JRLE y sin `tracking`.** El plugin no declara `externalResolve` ni
 `tracking`: Kino no recibe eventos de visionado de lo que la persona ve (ni de
 otros plugins). Solo cuando Kino pide reproducir un título de este plugin,
